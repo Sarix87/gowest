@@ -1,0 +1,71 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Bga\Games\GoWestSkellig\Rules;
+
+/** Money earned when a building is built. */
+final class Scoring
+{
+    /** 1 $ per bonus symbol of the same type on the player's earlier cards (p. 10). */
+    public static function buildBonus(array $earlierCards, string $type): int
+    {
+        $bonus = 0;
+        foreach ($earlierCards as $card) {
+            $bonus += count(array_keys($card->bonus, $type, true));
+        }
+        return $bonus;
+    }
+
+    /**
+     * Value of the card's own condition. $building must already be on the board.
+     * Farm sets are handled by FarmSets, order cards are scored at game end.
+     */
+    public static function card(Board $board, CardDef $card, Building $building): int
+    {
+        $rule = $card->scoring;
+        switch ($rule['kind'] ?? null) {
+            case null:
+                return 0;
+
+            case 'fixed_plus_terrain': // e.g. lumberjack
+                foreach (Geometry::neighbours($building->cells) as [$x, $y]) {
+                    if (!$board->isOccupied($x, $y) && $board->map->terrain($x, $y) === $rule['terrain']) {
+                        return $rule['base'] + $rule['extra'];
+                    }
+                }
+                return $rule['base'];
+
+            case 'ore': // mines
+                $money = 0;
+                foreach ($building->cells as [$x, $y]) {
+                    $money += ($board->map->isGold($x, $y) ? $rule['gold'] : 0)
+                        + ($board->map->isSilver($x, $y) ? $rule['silver'] : 0);
+                }
+                return $money;
+
+            case 'sets_in_range': // production buildings, all players count (p. 9)
+                $near = array_count_values(array_map(fn (Building $b) => $b->type, $board->within($building, $rule['range'])));
+                return $rule['value'] * min(array_map(fn (string $t) => $near[$t] ?? 0, $rule['types']));
+
+            case 'area_neighbours': // city buildings: buildings touching the city area (p. 9)
+                $area = $board->area($building, fn (Building $b) => $b->type === $building->type);
+                $count = 0;
+                foreach ($board->buildings() as $other) {
+                    if (!in_array($other->type, $rule['types'], true)) {
+                        continue;
+                    }
+                    foreach ($area as $member) {
+                        if (Geometry::touches($member->cells, $other->cells)) {
+                            $count++;
+                            break;
+                        }
+                    }
+                }
+                return min($rule['max'], $rule['value'] * $count);
+
+            default:
+                throw new \LogicException('Unknown scoring rule ' . $rule['kind']);
+        }
+    }
+}

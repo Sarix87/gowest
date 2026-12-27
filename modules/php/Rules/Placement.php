@@ -1,0 +1,124 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Bga\Games\GoWestSkellig\Rules;
+
+/** Building rules (p. 4, 6, 8, 10). */
+final class Placement
+{
+    public const OK = null;
+    public const OUTSIDE = 'outside';
+    public const OCCUPIED = 'occupied';
+    public const TERRAIN = 'terrain';
+    public const NOT_ADJACENT = 'not_adjacent';
+    public const NEEDS_TERRAIN = 'needs_terrain';
+    public const NEEDS_TYPE = 'needs_type';
+    public const TOO_CLOSE = 'too_close';
+
+    /** @return list<array{int,int}> board cells of the card with its top left corner at x,y */
+    public static function cells(CardDef $card, int $x, int $y, int $orientation): array
+    {
+        return array_map(fn (array $c) => [$c[0] + $x, $c[1] + $y], Shape::orient($card->shape, $orientation));
+    }
+
+    /** @return ?string null if legal, otherwise the violated rule */
+    public static function check(Board $board, CardDef $card, int $playerId, int $x, int $y, int $orientation): ?string
+    {
+        return self::checkCells($board, $card, $playerId, self::cells($card, $x, $y, $orientation), $board->clearedForest($playerId));
+    }
+
+    /** @return array<int, list<int>> legal positions (y * size + x) per orientation */
+    public static function legalPositions(Board $board, CardDef $card, int $playerId): array
+    {
+        $size = $board->map->size;
+        $cleared = $board->clearedForest($playerId);
+        $result = [];
+        $seen = [];
+        for ($orientation = 0; $orientation < Shape::ORIENTATIONS; $orientation++) {
+            $shape = Shape::orient($card->shape, $orientation);
+            // skip orientations that look identical (same cells with the same per-cell terrain)
+            $signature = [];
+            foreach ($shape as $i => [$cx, $cy]) {
+                $signature[] = "$cx,$cy," . ($card->cellTerrain[$i] ?? $card->terrain);
+            }
+            sort($signature);
+            $signature = implode(';', $signature);
+            if (isset($seen[$signature])) {
+                continue;
+            }
+            $seen[$signature] = true;
+
+            for ($y = 0; $y < $size; $y++) {
+                for ($x = 0; $x < $size; $x++) {
+                    $cells = array_map(fn (array $c) => [$c[0] + $x, $c[1] + $y], $shape);
+                    if (self::checkCells($board, $card, $playerId, $cells, $cleared) === self::OK) {
+                        $result[$orientation][] = $y * $size + $x;
+                    }
+                }
+            }
+        }
+        return $result;
+    }
+
+    private static function checkCells(Board $board, CardDef $card, int $playerId, array $cells, array $cleared): ?string
+    {
+        $map = $board->map;
+        foreach ($cells as $i => [$x, $y]) {
+            if (!$map->contains($x, $y)) {
+                return self::OUTSIDE;
+            }
+            if ($board->isOccupied($x, $y)) {
+                return self::OCCUPIED;
+            }
+            $required = $card->cellTerrain[$i] ?? $card->terrain;
+            $matches = $map->terrain($x, $y) === $required
+                || ($required === GameMap::STEPPE && isset($cleared[Geometry::key($x, $y)]));
+            if (!$matches) {
+                return self::TERRAIN;
+            }
+        }
+
+        $own = array_filter($board->buildings(), fn (Building $b) => $board->isOwn($playerId, $b));
+        // The first building of a player (the Kontor) has nothing to be adjacent to.
+        if (!$card->wagon && $own && !self::touchesAny($cells, $own)) {
+            return self::NOT_ADJACENT;
+        }
+
+        $neighbours = Geometry::neighbours($cells);
+        foreach ($card->needsTerrain as $terrain => $minimum) {
+            // built-over cells no longer count (p. 6); cleared forest does not count as steppe (p. 8)
+            $found = array_filter(
+                $neighbours,
+                fn (array $c) => !$board->isOccupied($c[0], $c[1]) && $map->terrain($c[0], $c[1]) === $terrain,
+            );
+            if (count($found) < $minimum) {
+                return self::NEEDS_TERRAIN;
+            }
+        }
+        foreach ($card->needsType as $type) {
+            if (!self::touchesAny($cells, array_filter($board->buildings(), fn (Building $b) => $b->type === $type))) {
+                return self::NEEDS_TYPE;
+            }
+        }
+        if ($card->keepDistance !== null) {
+            foreach ($board->buildings() as $other) {
+                if ($other->card === $card->key && Geometry::distance($cells, $other->cells) <= $card->keepDistance) {
+                    return self::TOO_CLOSE;
+                }
+            }
+        }
+        return self::OK;
+    }
+
+    /** @param array<Building> $buildings */
+    private static function touchesAny(array $cells, array $buildings): bool
+    {
+        foreach ($buildings as $building) {
+            if (Geometry::touches($cells, $building->cells)) {
+                return true;
+            }
+        }
+        return false;
+    }
+}

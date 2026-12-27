@@ -1,0 +1,34 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Bga\Games\GoWestSkellig\Rules;
+
+/** Static description of a card and its tile. */
+final class CardDef
+{
+    /**
+     * @param list<array{int,int}> $shape
+     * @param array<int,string> $cellTerrain terrain override per shape cell index (e.g. bridge)
+     * @param array<string,int> $needsTerrain minimum adjacent unbuilt cells per terrain
+     * @param list<string> $needsType building types that must be adjacent
+     * @param list<string> $bonus build bonus symbols (building types)
+     * @param ?int $keepDistance no card of the same key within this "Umkreis"
+     * @param array<string,mixed> $scoring
+     */
+    public function __construct(
+        public readonly string $key,
+        public readonly string $type,
+        public readonly array $shape,
+        public readonly string $terrain,
+        public readonly bool $wagon = false,
+        public readonly array $cellTerrain = [],
+        public readonly array $needsTerrain = [],
+        public readonly array $needsType = [],
+        public readonly array $bonus = [],
+        public readonly ?string $farmSymbol = null,
+        public readonly ?int $keepDistance = null,
+        public readonly array $scoring = [],
+    ) {
+    }
+}
