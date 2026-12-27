@@ -134,6 +134,8 @@ class Game extends \Bga\GameFramework\Table
                 'type' => $d->type,
                 'shapes' => array_map(fn (int $o) => Shape::orient($d->shape, $o), range(0, Shape::ORIENTATIONS - 1)),
                 'canon' => Placement::canonicalOrientations($d),
+                'bonus' => $d->bonus,
+                'farmSymbol' => $d->farmSymbol,
             ], PlaceholderData::cards()),
             'map' => $this->mapRows(),
             'public' => $this->publicView(),

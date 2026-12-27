@@ -8,6 +8,10 @@ const NAMES = {
     order_demo: 'Order (placeholder)',
 };
 
+// placeholders until the real card graphics exist
+const TYPE_SYMBOLS = { lumber: '🪓', mine: '⛏', farm: '🔱', production: '⚙', city: '🏠' };
+const FARM_SYMBOLS = { apple: '🍎', cow: '🐄', fish: '🐟', grape: '🍇', wheat: '🌾' };
+
 /** Base class: redraws the game area whenever the state or the activation changes. */
 class State {
     constructor(game, bga) {
@@ -178,9 +182,13 @@ export class Game {
 
         this.bga.gameArea.getElement().insertAdjacentHTML('beforeend', `
             <div id="gw_info"></div>
-            <div id="gw_cards"></div>
-            <div id="gw_map_scroll"><div id="gw_map_area"><div id="gw_map"></div><div id="gw_menu"></div></div></div>
-            <div id="gw_played"></div>`);
+            <div id="gw_layout">
+                <div id="gw_map_scroll"><div id="gw_map_area"><div id="gw_map"></div><div id="gw_menu"></div></div></div>
+                <div id="gw_side">
+                    <div id="gw_cards"></div>
+                    <div id="gw_played"></div>
+                </div>
+            </div>`);
         for (const player of Object.values(gamedatas.players)) {
             this.bga.playerPanels.getElement(player.id).insertAdjacentHTML('beforeend', `<div id="gw_panel_${player.id}"></div>`);
         }
@@ -349,7 +357,7 @@ export class Game {
 
         const placing = this.placing();
         const cardHtml = (card, zone) => `<div class="gw_card gw_type_${gamedatas.defs[card.cardKey].type}${this.selected.has(card.id) ? ' gw_selected' : ''}" data-card="${card.id}" data-zone="${zone}">
-            <span>${_(NAMES[card.cardKey])}</span>${this.shapeHtml(card.cardKey, this.selected.has(card.id) && zone !== 'draft' ? this.orientation ?? 0 : 0)}</div>`;
+            ${this.titleHtml(card.cardKey)}${this.shapeHtml(card.cardKey, this.selected.has(card.id) && zone !== 'draft' ? this.orientation ?? 0 : 0)}</div>`;
         const zones = [['draft', _('Draft')], ['pick', _('Chosen')], ['offer', view.round ? _('New orders') : _('Your Kontor')], ['hand', _('Hand')]];
         document.getElementById('gw_cards').innerHTML = !this.private ? '' : zones
             // the draft stack only matters while drafting
@@ -380,9 +388,13 @@ export class Game {
 
         this.renderMenu(placing?.ghost);
 
-        document.getElementById('gw_played').innerHTML = Object.entries(view.players).map(([id, p]) => `
-            <div class="gw_zone"><h4>${this.bga.players.getFormattedPlayerName(Number(id))}</h4>
-            ${p.played.map(c => `<span class="gw_tag gw_type_${gamedatas.defs[c.cardKey].type}">${_(NAMES[c.cardKey])}</span>`).join('')}</div>`).join('');
+        // own display first; cards overlap so that every top edge with its symbols stays visible
+        const me = this.bga.players.getCurrentPlayerId();
+        const order = Object.keys(view.players).sort((a, b) => (Number(b) === me) - (Number(a) === me));
+        document.getElementById('gw_played').innerHTML = order.map(id => `
+            <div class="gw_display"><h4>${this.bga.players.getFormattedPlayerName(Number(id))}</h4>
+            <div class="gw_stack">${view.players[id].played.map(c => `<div class="gw_played_card gw_type_${gamedatas.defs[c.cardKey].type}">
+                ${this.titleHtml(c.cardKey)}${this.shapeHtml(c.cardKey, 0)}</div>`).join('')}</div></div>`).join('');
 
         for (const [id, p] of Object.entries(view.players)) {
             const own = Number(id) === this.bga.players.getCurrentPlayerId() ? this.private?.money : null;
@@ -390,6 +402,14 @@ export class Game {
             document.getElementById('gw_panel_' + id).innerHTML =
                 `${_('Track')}: ${p.track}${money === null || money === undefined ? '' : ` · ${money} $`}<br>${_('Cards')}: ${p.hand}${Number(id) === view.startPlayer ? ' ★' : ''}`;
         }
+    }
+
+    /** top edge of a card: name and the build bonus or farm symbols */
+    titleHtml(cardKey) {
+        const def = this.gamedatas.defs[cardKey];
+        const symbols = def.bonus.map(type => `<em class="gw_type_${type}">${TYPE_SYMBOLS[type]}</em>`);
+        if (def.farmSymbol) symbols.push(`<em class="gw_farm_symbol">${FARM_SYMBOLS[def.farmSymbol]}</em>`);
+        return `<div class="gw_title"><span>${_(NAMES[cardKey])}</span><span class="gw_symbols">${symbols.join('')}</span></div>`;
     }
 
     shapeHtml(cardKey, orientation) {
