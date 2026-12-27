@@ -306,7 +306,8 @@ class Game extends \Bga\GameFramework\Table
             'card_name' => $this->cardName($def->key),
             'i18n' => ['card_name'],
         ]);
-        $this->earn($playerId, $fromCard, $fromBonus, $fromFarm);
+        // for the log the farm set is the value of a farm card
+        $this->earn($playerId, $fromCard + $fromFarm, $fromBonus);
     }
 
     private function scoresOpen(): bool
@@ -315,9 +316,9 @@ class Game extends \Bga\GameFramework\Table
     }
 
     /** Adds the money of a new building and logs how it is made up. */
-    public function earn(int $playerId, int $fromCard, int $fromBonus, int $fromFarm): void
+    public function earn(int $playerId, int $fromCard, int $fromBonus): void
     {
-        $amount = $fromCard + $fromBonus + $fromFarm;
+        $amount = $fromCard + $fromBonus;
         if ($amount === 0) {
             return;
         }
@@ -331,14 +332,13 @@ class Game extends \Bga\GameFramework\Table
             'amount' => $amount,
             'from_card' => $fromCard,
             'from_bonus' => $fromBonus,
-            'from_farm' => $fromFarm,
         ];
         if ($this->scoresOpen()) {
             $this->bga->playerScore->set($playerId, $money[$playerId]);
-            $this->bga->notify->all('log', clienttranslate('${player_name} earns ${amount} $ (card: ${from_card}, build bonus: ${from_bonus}, farm set: ${from_farm})'), $args);
+            $this->bga->notify->all('log', clienttranslate('${player_name} earns ${amount} $ (card: ${from_card}, build bonus: ${from_bonus})'), $args);
         } else {
             // hidden scores: only the player learns the amount
-            $this->bga->notify->player($playerId, 'log', clienttranslate('You earn ${amount} $ (card: ${from_card}, build bonus: ${from_bonus}, farm set: ${from_farm})'), $args);
+            $this->bga->notify->player($playerId, 'log', clienttranslate('You earn ${amount} $ (card: ${from_card}, build bonus: ${from_bonus})'), $args);
         }
     }
 
