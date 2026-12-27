@@ -356,13 +356,17 @@ export class Game {
         document.getElementById('gw_info').textContent = view.round ? _('Round') + ' ' + view.round + ' / 4' : _('Setup');
 
         const placing = this.placing();
-        const cardHtml = (card, zone) => `<div class="gw_card gw_type_${gamedatas.defs[card.cardKey].type}${this.selected.has(card.id) ? ' gw_selected' : ''}" data-card="${card.id}" data-zone="${zone}">
-            ${this.titleHtml(card.cardKey)}${this.shapeHtml(card.cardKey, this.selected.has(card.id) && zone !== 'draft' ? this.orientation ?? 0 : 0)}</div>`;
-        const zones = [['draft', _('Draft')], ['pick', _('Chosen')], ['offer', view.round ? _('New orders') : _('Your Kontor')], ['hand', _('Hand')]];
+        const cardHtml = (card, zone) => `<div class="gw_card gw_type_${gamedatas.defs[card.cardKey].type}${this.selected.has(card.id) || zone === 'pick' ? ' gw_selected' : ''}" data-card="${card.id}" data-zone="${zone}">
+            ${this.titleHtml(card.cardKey)}${this.shapeHtml(card.cardKey, this.selected.has(card.id) && zone === 'hand' ? this.orientation ?? 0 : 0)}</div>`;
+        // the chosen card stays in its place in the draft, only marked; sorting by id keeps the order stable
+        const zoneCards = zone => zone !== 'draft' ? this.private[zone]
+            : [...this.private.draft, ...this.private.pick].sort((a, b) => a.id - b.id);
+        const isPick = card => this.private.pick.some(c => c.id === card.id);
+        const zones = [['draft', _('Draft')], ['offer', view.round ? _('New orders') : _('Your Kontor')], ['hand', _('Hand')]];
         document.getElementById('gw_cards').innerHTML = !this.private ? '' : zones
             // the draft stack only matters while drafting
-            .filter(([zone]) => this.private[zone].length && (this.current instanceof Draft || !['draft', 'pick'].includes(zone)))
-            .map(([zone, label]) => `<div class="gw_zone"><h4>${label}</h4>${this.private[zone].map(c => cardHtml(c, zone)).join('')}</div>`)
+            .filter(([zone]) => zoneCards(zone).length && (zone !== 'draft' || this.current instanceof Draft))
+            .map(([zone, label]) => `<div class="gw_zone"><h4>${label}</h4>${zoneCards(zone).map(c => cardHtml(c, zone === 'draft' && isPick(c) ? 'pick' : zone)).join('')}</div>`)
             .join('');
 
         const legalCells = new Set(placing?.targets ?? []);
