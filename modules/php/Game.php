@@ -382,13 +382,16 @@ class Game extends \Bga\GameFramework\Table
         $open = $this->scoresOpen();
         $players = [];
         $money = $this->bga->globals->get('money');
-        foreach (array_keys($this->loadPlayersBasicInfos()) as $playerId) {
+        foreach (array_keys($this->loadPlayersBasicInfos()) as $index => $playerId) {
             $playerId = (int) $playerId;
+            // the track has two halves with a start field each; players use them alternately
+            $half = $index % 2;
             $players[$playerId] = [
                 'hand' => $this->cards->countItemsInLocation(['hand', $playerId]),
                 'played' => $this->cards->getItemsInLocation(['played', $playerId])->values(),
-                // the track shows 0-9, the tens are in the safe
-                'track' => $money[$playerId] % 10,
+                // position on the loop of 20 spaces (-1: still on the start field); further tens are in the safe
+                'track' => $money[$playerId] === 0 ? -1 : (10 * $half + $money[$playerId] - 1) % 20,
+                'start' => $half,
                 'money' => $open ? $money[$playerId] : null,
             ];
         }

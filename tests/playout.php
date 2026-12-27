@@ -100,7 +100,7 @@ function play(int $players, int $seed, int $scoreOption): array
             ensure($to !== null || !str_contains($msg, ' earn'), 'hidden amounts must not be public');
             if ($type === 'publicView') {
                 foreach ($args['view']['players'] as $p) {
-                    ensure($p['money'] === null && $p['track'] < 10, 'hidden totals must not be public');
+                    ensure($p['money'] === null && $p['track'] < 20, 'hidden totals must not be public');
                 }
             }
         }

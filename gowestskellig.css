@@ -83,11 +83,12 @@
 }
 
 /* money track */
-#gw_track { display: flex; gap: 2px; width: max-content; max-width: 100%; margin: 4px 0 8px; padding: 4px; background: #5a4630; border-radius: 6px; }
-.gw_space { width: 44px; min-height: 40px; padding: 2px 0; background: #f2e8cf; color: #222; border-radius: 4px; text-align: center; font-size: 12px; }
+#gw_track { display: grid; grid-template-columns: repeat(11, minmax(28px, 44px)); gap: 2px; width: max-content; max-width: 100%; margin: 4px 0 8px; padding: 4px; background: #5a4630; border-radius: 6px; }
+.gw_space { min-height: 40px; padding: 2px 0; background: #f2e8cf; color: #222; border-radius: 4px; text-align: center; font-size: 12px; }
 .gw_space_ten { background: #5b8fc0; color: #fff; }
+.gw_space_start { background: #2f2a24; color: #fff; }
 .gw_space div { display: flex; flex-wrap: wrap; justify-content: center; gap: 1px; margin-top: 2px; }
 /* a little house in the player colour */
-.gw_space i { width: 14px; height: 14px; clip-path: polygon(50% 0, 100% 40%, 100% 100%, 0 100%, 0 40%); filter: drop-shadow(0 0 1px #000); }
+.gw_space i { width: 14px; height: 14px; clip-path: polygon(50% 0, 100% 40%, 100% 100%, 0 100%, 0 40%); filter: drop-shadow(0 0 1px #fff) drop-shadow(0 0 1px #000); }
 .gw_tooltip { max-width: 280px; }
 .gw_tooltip ul { margin: 4px 0 0; padding-left: 18px; }

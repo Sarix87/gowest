@@ -415,7 +415,7 @@ export class Game {
             const own = Number(id) === this.bga.players.getCurrentPlayerId() ? this.private?.money : null;
             const money = p.money ?? own;
             document.getElementById('gw_panel_' + id).innerHTML =
-                `${_('Track')}: ${p.track}${money === null || money === undefined ? '' : ` · ${money} $`}<br>${_('Cards')}: ${p.hand}${Number(id) === view.startPlayer ? ' ★' : ''}`;
+                `${_('Track')}: ${p.track < 0 ? 0 : (p.track + 1) % 10}${money === null || money === undefined ? '' : ` · ${money} $`}<br>${_('Cards')}: ${p.hand}${Number(id) === view.startPlayer ? ' ★' : ''}`;
         }
     }
 
@@ -469,16 +469,25 @@ export class Game {
     }
 
     /**
-     * Money track with the positions 0-9 only. The board in the box has two halves, showing them would
-     * reveal more about hidden totals than the approved 0-9.
+     * The money track as in the box: a loop of two halves (1-9, $10) with a start field each.
+     * Spaces 0-9 are the upper row from left to right, 10-19 the lower row from right to left.
      */
     renderTrack() {
         const players = Object.entries(this.public.players);
-        document.getElementById('gw_track').innerHTML = Array.from({ length: 10 }, (_unused, position) => {
-            const markers = players.filter(([, p]) => p.track === position).map(([id]) =>
-                `<i style="background:#${this.gamedatas.players[id].color}" title="${this.gamedatas.players[id].name}"></i>`).join('');
-            return `<div class="gw_space${position === 0 ? ' gw_space_ten' : ''}"><span>${position === 0 ? '0 / $10' : position}</span><div>${markers}</div></div>`;
-        }).join('');
+        const markers = filter => players.filter(([, p]) => filter(p)).map(([id]) =>
+            `<i style="background:#${this.gamedatas.players[id].color}" title="${this.gamedatas.players[id].name}"></i>`).join('');
+        const space = (row, column, kind, label, content) =>
+            `<div class="gw_space${kind}" style="grid-row:${row};grid-column:${column}"><span>${label}</span><div>${content}</div></div>`;
+
+        const spaces = [0, 1].map(half => space(half + 1, half ? 11 : 1, ' gw_space_start', _('Start'),
+            markers(p => p.track < 0 && p.start === half)));
+        for (let position = 0; position < 20; position++) {
+            const step = position % 10 + 1;
+            const upper = position < 10;
+            spaces.push(space(upper ? 1 : 2, upper ? step + 1 : 11 - step, step === 10 ? ' gw_space_ten' : '',
+                step === 10 ? '$10 ★' : step, markers(p => p.track === position)));
+        }
+        document.getElementById('gw_track').innerHTML = spaces.join('');
     }
 
     shapeHtml(cardKey, orientation) {
