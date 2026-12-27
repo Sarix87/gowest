@@ -90,7 +90,7 @@ final class Placement
             // built-over cells no longer count (p. 6); cleared forest does not count as steppe (p. 8)
             $found = array_filter(
                 $neighbours,
-                fn (array $c) => !$board->isOccupied($c[0], $c[1]) && $map->terrain($c[0], $c[1]) === $terrain,
+                fn (array $c) => $board->offersTerrain($c[0], $c[1], $terrain),
             );
             if (count($found) < $minimum) {
                 return self::NEEDS_TERRAIN;

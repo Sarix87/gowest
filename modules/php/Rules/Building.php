@@ -20,6 +20,8 @@ final class Building
         public readonly string $type,
         public readonly string $card,
         public readonly array $cells,
+        /** @var list<array{int,int}> cells of this building that count as river (canals, p. 10) */
+        public readonly array $riverCells = [],
     ) {
     }
 }

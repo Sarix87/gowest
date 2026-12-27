@@ -102,6 +102,13 @@ check('next to forest', Placement::OK, Placement::check(new Board($map), $orchar
 check('forest only diagonal', Placement::NEEDS_TERRAIN, Placement::check(new Board($map), $orchard, 1, 2, 2, 0));
 check('built-over forest does not count', Placement::NEEDS_TERRAIN, Placement::check(new Board($map, [building(Building::LUMBER, [[3, 3]], 2)]), $orchard, 1, 2, 3, 0));
 
+$pier = new CardDef('pier', Building::CITY, rect(0, 0), GameMap::STEPPE, wagon: true, needsTerrain: [GameMap::RIVER => 1]);
+$canal = new Building(2, Building::ORDER, 'canal', rect(3, 3, 1, 4), rect(3, 4, 1, 3));
+$board = new Board(map(), [$canal]);
+check('canal river cell counts as river', Placement::OK, Placement::check($board, $pier, 1, 4, 5, 0));
+check('other canal cell is no river', Placement::NEEDS_TERRAIN, Placement::check($board, $pier, 1, 4, 3, 0));
+check('canal cannot be built over', Placement::OCCUPIED, Placement::check($board, $pier, 1, 3, 5, 0));
+
 $kontor = new CardDef('kontor', Building::CITY, rect(0, 0, 2, 2), GameMap::STEPPE, wagon: true, keepDistance: 3);
 $board = new Board(map(), [building(Building::CITY, rect(0, 0, 2, 2), 2, 'kontor')]);
 check('kontor within range 3', Placement::TOO_CLOSE, Placement::check($board, $kontor, 1, 4, 0, 0));

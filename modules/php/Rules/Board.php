@@ -32,6 +32,19 @@ final class Board
         return isset($this->occupied[Geometry::key($x, $y)]);
     }
 
+    /**
+     * Whether an adjacent cell counts as the given terrain. Built-over terrain no longer
+     * counts (p. 6); the river cells of canals count as river in every respect.
+     */
+    public function offersTerrain(int $x, int $y, string $terrain): bool
+    {
+        $building = $this->occupied[Geometry::key($x, $y)] ?? null;
+        if ($building === null) {
+            return $this->map->terrain($x, $y) === $terrain;
+        }
+        return $terrain === GameMap::RIVER && in_array([$x, $y], $building->riverCells, true);
+    }
+
     /** @return list<Building> */
     public function buildings(): array
     {

@@ -30,7 +30,7 @@ final class Scoring
 
             case 'fixed_plus_terrain': // e.g. lumberjack
                 foreach (Geometry::neighbours($building->cells) as [$x, $y]) {
-                    if (!$board->isOccupied($x, $y) && $board->map->terrain($x, $y) === $rule['terrain']) {
+                    if ($board->offersTerrain($x, $y, $rule['terrain'])) {
                         return $rule['base'] + $rule['extra'];
                     }
                 }
