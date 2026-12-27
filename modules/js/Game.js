@@ -249,55 +249,36 @@ export class Game {
         this.orientation ??= Number(Object.keys(legal)[0] ?? 0);
         const size = this.gamedatas.map.length;
         const shape = def.shapes[this.orientation];
+        const grip = this.gripIndex(def);
         const cellsAt = (x, y) => shape.map(([dx, dy]) => `${x + dx},${y + dy}`);
         // identical looking orientations share one list of positions
         const positions = legal[def.canon[this.orientation]] ?? [];
-        const spots = positions.map(p => {
-            const x = p % size, y = Math.floor(p / size);
-            return { x, y, cells: cellsAt(x, y) };
-        });
-        const width = Math.max(...shape.map(c => c[0])) + 1;
-        const height = Math.max(...shape.map(c => c[1])) + 1;
-        const ghost = this.ghost && {
-            ...this.ghost,
-            width,
-            height,
-            cells: cellsAt(this.ghost.x, this.ghost.y),
-            legal: positions.includes(this.ghost.y * size + this.ghost.x),
-        };
-        return { def, spots, ghost };
+        // the fields on which the grip cell can be put
+        const targets = positions.map(p => `${p % size + shape[grip][0]},${Math.floor(p / size) + shape[grip][1]}`);
+        let ghost = null;
+        if (this.ghost) {
+            const width = Math.max(...shape.map(c => c[0])) + 1;
+            const height = Math.max(...shape.map(c => c[1])) + 1;
+            // the grip cell lies on the tapped field; at the edge the tile is pushed back onto the map
+            const x = Math.min(size - width, Math.max(0, this.ghost.tx - shape[grip][0]));
+            const y = Math.min(size - height, Math.max(0, this.ghost.ty - shape[grip][1]));
+            const cells = cellsAt(x, y);
+            ghost = { x, y, width, height, cells, grip: cells[grip], legal: positions.includes(y * size + x) };
+        }
+        return { targets, ghost };
     }
 
-    /** top left corner so that a tile of the current orientation is centred on cx,cy and on the map */
-    anchor(def, cx, cy) {
-        const shape = def.shapes[this.orientation];
-        const size = this.gamedatas.map.length;
-        const at = (center, axis) => {
-            const length = Math.max(...shape.map(c => c[axis])) + 1;
-            return Math.min(size - length, Math.max(0, Math.round(center - (length - 1) / 2)));
-        };
-        return { x: at(cx, 0), y: at(cy, 1), cx, cy };
+    /** the cell of a shape closest to its middle; the same cell in every orientation */
+    gripIndex(def) {
+        const cells = def.shapes[0];
+        const mean = axis => cells.reduce((sum, c) => sum + c[axis], 0) / cells.length;
+        const distance = c => (c[0] - mean(0)) ** 2 + (c[1] - mean(1)) ** 2;
+        return cells.reduce((best, c, i) => distance(c) < distance(cells[best]) - 1e-9 ? i : best, 0);
     }
 
     onMapClick(x, y) {
-        const placing = this.placing();
-        if (!placing) return;
-        // several positions may cover the cell: repeated clicks cycle through them
-        const matches = placing.spots.filter(s => s.cells.includes(`${x},${y}`));
-        if (matches.length) {
-            const previous = this.ghost ? matches.findIndex(s => s.x === this.ghost.x && s.y === this.ghost.y) : -1;
-            const spot = matches[(previous + 1) % matches.length];
-            const shape = placing.def.shapes[this.orientation];
-            this.ghost = {
-                x: spot.x,
-                y: spot.y,
-                cx: spot.x + Math.max(...shape.map(c => c[0])) / 2,
-                cy: spot.y + Math.max(...shape.map(c => c[1])) / 2,
-            };
-        } else {
-            // show it anyway, so it can be turned until it fits
-            this.ghost = this.anchor(placing.def, x, y);
-        }
+        if (!this.placing()) return;
+        this.ghost = { tx: x, ty: y };
         this.render();
     }
 
@@ -326,7 +307,6 @@ export class Game {
             default:
                 return;
         }
-        if (this.ghost) this.ghost = this.anchor(placing.def, this.ghost.cx, this.ghost.cy);
         this.render();
     }
 
@@ -361,8 +341,9 @@ export class Game {
 
         document.getElementById('gw_info').textContent = view.round ? _('Round') + ' ' + view.round + ' / 4' : _('Setup');
 
+        const placing = this.placing();
         const cardHtml = (card, zone) => `<div class="gw_card gw_type_${gamedatas.defs[card.cardKey].type}${this.selected.has(card.id) ? ' gw_selected' : ''}" data-card="${card.id}" data-zone="${zone}">
-            <span>${_(NAMES[card.cardKey])}</span>${this.shapeHtml(card.cardKey)}</div>`;
+            <span>${_(NAMES[card.cardKey])}</span>${this.shapeHtml(card.cardKey, this.selected.has(card.id) && zone !== 'draft' ? this.orientation ?? 0 : 0)}</div>`;
         const zones = [['draft', _('Draft')], ['pick', _('Chosen')], ['offer', view.round ? _('New orders') : _('Your Kontor')], ['hand', _('Hand')]];
         document.getElementById('gw_cards').innerHTML = !this.private ? '' : zones
             // the draft stack only matters while drafting
@@ -370,8 +351,7 @@ export class Game {
             .map(([zone, label]) => `<div class="gw_zone"><h4>${label}</h4>${this.private[zone].map(c => cardHtml(c, zone)).join('')}</div>`)
             .join('');
 
-        const placing = this.placing();
-        const legalCells = new Set(placing ? placing.spots.flatMap(s => s.cells) : []);
+        const legalCells = new Set(placing?.targets ?? []);
         const ghost = new Set(placing?.ghost?.cells ?? []);
         const built = {};
         for (const building of view.buildings) {
@@ -386,6 +366,7 @@ export class Game {
             if (entry) classes.push('gw_built', 'gw_type_' + entry.building.type);
             if (legalCells.has(key)) classes.push('gw_legal');
             if (ghost.has(key)) classes.push(placing.ghost.legal ? 'gw_ghost' : 'gw_ghost_bad');
+            if (placing?.ghost?.grip === key) classes.push('gw_grip');
             const marker = entry?.marker ? `<i style="background:${colors[entry.building.owner]}"></i>` : '';
             const title = entry ? ` title="${_(NAMES[entry.building.key])}"` : '';
             return `<div class="${classes.join(' ')}" data-x="${x}" data-y="${y}"${title}>${marker}</div>`;
@@ -405,14 +386,17 @@ export class Game {
         }
     }
 
-    shapeHtml(cardKey) {
-        const shape = this.gamedatas.defs[cardKey].shapes[0];
+    shapeHtml(cardKey, orientation) {
+        const def = this.gamedatas.defs[cardKey];
+        const shape = def.shapes[orientation];
+        const [gripX, gripY] = shape[this.gripIndex(def)];
         const width = Math.max(...shape.map(c => c[0])) + 1;
         const height = Math.max(...shape.map(c => c[1])) + 1;
         let html = '';
         for (let y = 0; y < height; y++) {
             for (let x = 0; x < width; x++) {
-                html += `<b class="${shape.some(c => c[0] === x && c[1] === y) ? 'gw_on' : ''}"></b>`;
+                const classes = [shape.some(c => c[0] === x && c[1] === y) ? 'gw_on' : '', x === gripX && y === gripY ? 'gw_grip' : ''];
+                html += `<b class="${classes.join(' ').trim()}"></b>`;
             }
         }
         return `<div class="gw_shape" style="grid-template-columns:repeat(${width}, 10px)">${html}</div>`;
