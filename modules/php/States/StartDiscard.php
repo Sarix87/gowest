@@ -1,5 +1,12 @@
 <?php
 
+/**
+ * Go West implementation : © Sarix
+ *
+ * This code has been produced on the BGA studio platform for use on http://boardgamearena.com.
+ * See http://en.boardgamearena.com/#!doc/Studio for more information.
+ */
+
 declare(strict_types=1);
 
 namespace Bga\Games\GoWestSkellig\States;
@@ -24,6 +31,9 @@ class StartDiscard extends GameState
 
     public function onEnteringState()
     {
+        foreach (array_keys($this->game->loadPlayersBasicInfos()) as $playerId) {
+            $this->game->giveExtraTime((int) $playerId);
+        }
         $this->gamestate->setAllPlayersMultiactive();
     }
 
@@ -48,7 +58,16 @@ class StartDiscard extends GameState
     public function zombie(int $playerId)
     {
         $hand = $this->game->cards->getItemsInLocation(['hand', $playerId])->values();
-        usort($hand, fn ($a, $b) => ($this->game->def($b->cardKey)->type === Building::ORDER) <=> ($this->game->def($a->cardKey)->type === Building::ORDER));
-        return $this->actStartDiscard(array_map(fn ($c) => $c->id, array_slice($hand, 0, 3)), $playerId);
+        // a random legal choice: one order card and two other cards
+        $orders = array_filter($hand, fn ($c) => $this->game->def($c->cardKey)->type === Building::ORDER);
+        $first = $this->getRandomZombieChoice(array_values($orders));
+        $rest = array_values(array_filter($hand, fn ($c) => $c->id !== $first->id));
+        $ids = [$first->id];
+        while (count($ids) < 3) {
+            $card = $this->getRandomZombieChoice($rest);
+            $rest = array_values(array_filter($rest, fn ($c) => $c->id !== $card->id));
+            $ids[] = $card->id;
+        }
+        return $this->actStartDiscard($ids, $playerId);
     }
 }

@@ -1,5 +1,12 @@
 <?php
 
+/**
+ * Go West implementation : © Sarix
+ *
+ * This code has been produced on the BGA studio platform for use on http://boardgamearena.com.
+ * See http://en.boardgamearena.com/#!doc/Studio for more information.
+ */
+
 declare(strict_types=1);
 
 namespace Bga\Games\GoWestSkellig\States;
@@ -23,6 +30,9 @@ class Mulligan extends GameState
 
     public function onEnteringState()
     {
+        foreach (array_keys($this->game->loadPlayersBasicInfos()) as $playerId) {
+            $this->game->giveExtraTime((int) $playerId);
+        }
         $this->gamestate->setAllPlayersMultiactive();
     }
 
@@ -48,6 +58,12 @@ class Mulligan extends GameState
 
     public function zombie(int $playerId)
     {
-        return $this->actMulligan([], $playerId);
+        $ids = [];
+        foreach ($this->game->cards->getItemsInLocation(['hand', $playerId]) as $card) {
+            if ($this->getRandomZombieChoice([true, false])) {
+                $ids[] = $card->id;
+            }
+        }
+        return $this->actMulligan($ids, $playerId);
     }
 }

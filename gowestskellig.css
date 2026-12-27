@@ -1,7 +1,14 @@
-#gw_info { font-weight: bold; margin-bottom: 4px; }
+/**
+ * Go West implementation : © Sarix
+ *
+ * This code has been produced on the BGA studio platform for use on http://boardgamearena.com.
+ * See http://en.boardgamearena.com/#!doc/Studio for more information.
+ */
+
+#gw_info { font-weight: bold; margin-bottom: 4px; text-align: center; }
 /* board on the left, cards on the right; the side moves below on narrow screens */
-#gw_layout { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 12px; }
-#gw_side { flex: 1 1 290px; min-width: 290px; }
+#gw_layout { display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-start; gap: 12px; }
+#gw_side { flex: 0 1 440px; min-width: 290px; }
 #gw_cards .gw_zone { margin-bottom: 8px; }
 .gw_zone h4, .gw_display h4 { margin: 4px 0; }
 .gw_card, .gw_played_card {
@@ -88,9 +95,14 @@
 #gw_board { display: flex; align-items: flex-start; flex: 0 1 auto; min-width: 0; max-width: 100%; }
 .gw_space { padding: 2px 0; background: #f2e8cf; color: #222; border-radius: 4px; text-align: center; font-size: 12px; }
 .gw_space_ten { background: #5b8fc0; color: #fff; }
-.gw_space_start { background: #2f2a24; color: #fff; }
+.gw_space_start { background: #a08a6c; color: #fff; }
 .gw_space div { display: flex; flex-wrap: wrap; justify-content: center; gap: 1px; margin-top: 2px; }
 /* a little house in the player colour */
 .gw_space i { width: 14px; height: 14px; clip-path: polygon(50% 0, 100% 40%, 100% 100%, 0 100%, 0 40%); filter: drop-shadow(0 0 1px #fff) drop-shadow(0 0 1px #000); }
 .gw_tooltip { max-width: 280px; }
 .gw_tooltip ul { margin: 4px 0 0; padding-left: 18px; }
+
+/* dark mode: the game material keeps its colours, only outlines need more contrast */
+html[data-theme="dark"] .gw_card.gw_selected { border-color: gold; box-shadow: 0 0 6px 2px gold; }
+html[data-theme="dark"] #gw_board .gw_tool { border-color: #fff; }
+html[data-theme="dark"] .gw_tooltip { color: #eee; }

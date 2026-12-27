@@ -1,4 +1,11 @@
 /**
+ * Go West implementation : © Sarix
+ *
+ * This code has been produced on the BGA studio platform for use on http://boardgamearena.com.
+ * See http://en.boardgamearena.com/#!doc/Studio for more information.
+ */
+
+/**
  * Go West (Skellig Games) - client. Card names, shapes and the map are placeholders.
  */
 

@@ -1,5 +1,12 @@
 <?php
 
+/**
+ * Go West implementation : © Sarix
+ *
+ * This code has been produced on the BGA studio platform for use on http://boardgamearena.com.
+ * See http://en.boardgamearena.com/#!doc/Studio for more information.
+ */
+
 declare(strict_types=1);
 
 namespace Bga\Games\GoWestSkellig\States;
@@ -22,6 +29,9 @@ class ChooseOrder extends GameState
 
     public function onEnteringState()
     {
+        foreach (array_keys($this->game->loadPlayersBasicInfos()) as $playerId) {
+            $this->game->giveExtraTime((int) $playerId);
+        }
         $this->gamestate->setAllPlayersMultiactive();
     }
 
@@ -42,7 +52,9 @@ class ChooseOrder extends GameState
 
     public function zombie(int $playerId)
     {
-        $order = $this->game->cards->getItemsInLocation(['offer', $playerId])->first();
-        return $this->actChooseOrder($order->id, $order->id, $playerId);
+        $order = $this->getRandomZombieChoice($this->game->cards->getItemsInLocation(['offer', $playerId])->values());
+        $hand = $this->game->cards->getItemsInLocation(['hand', $playerId])->values();
+        $discard = $this->getRandomZombieChoice([...$hand, $order]);
+        return $this->actChooseOrder($order->id, $discard->id, $playerId);
     }
 }
