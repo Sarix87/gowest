@@ -36,6 +36,7 @@ class Mulligan extends GameState
         if ($cards) {
             $this->game->cards->pickItems(count($cards), 'deck', ['hand', $currentPlayerId]);
         }
+        $this->bga->playerStats->inc('cards_swapped', count($cards), $currentPlayerId);
         $this->notify->all('log', clienttranslate('${player_name} swaps ${count} card(s)'), [
             'player_id' => $currentPlayerId,
             'player_name' => $this->game->getPlayerNameById($currentPlayerId),

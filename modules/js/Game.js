@@ -124,6 +124,14 @@ class Build extends State {
     }
 }
 
+/** Optional confirmation after building (user preference). */
+class ConfirmTurn extends State {
+    buttons() {
+        this.button(_('Confirm'), () => this.act('actConfirm'));
+        this.button(_('Cancel'), () => this.act('actUndo'), { color: 'secondary' });
+    }
+}
+
 class ChooseOrder extends State {
     onCard(zone, id) {
         if (zone === 'offer') this.order = id;
@@ -170,7 +178,7 @@ export class Game {
         this.orientation = null;
         this.current = null;
         this.active = false;
-        for (const [name, type] of Object.entries({ StartDiscard, PlaceKontor, Draft, Build, ChooseOrder, Mulligan })) {
+        for (const [name, type] of Object.entries({ StartDiscard, PlaceKontor, Draft, Build, ConfirmTurn, ChooseOrder, Mulligan })) {
             bga.states.register(name, new type(this, bga));
         }
     }

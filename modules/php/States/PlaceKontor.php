@@ -19,6 +19,11 @@ class PlaceKontor extends GameState
             descriptionMyTurn: clienttranslate('${you} must place your Kontor'));
     }
 
+    public function onEnteringState(int $activePlayerId)
+    {
+        $this->game->prepareUndo($activePlayerId);
+    }
+
     public function getArgs(int $activePlayerId): array
     {
         $cards = $this->game->cards->getItemsInLocation(['offer', $activePlayerId])->values();
@@ -31,7 +36,7 @@ class PlaceKontor extends GameState
         $card = $this->game->cards->getItemsInLocation(['offer', $activePlayerId])->first();
         $this->game->build($activePlayerId, $card, $x, $y, $orientation);
         $this->game->sync();
-        return NextKontor::class;
+        return $this->game->afterTurnAction(NextKontor::class);
     }
 
     public function zombie(int $playerId)

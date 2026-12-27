@@ -30,6 +30,8 @@ function play(int $players, int $seed, int $scoreOption): array
     for ($i = 1; $i <= $players; $i++) {
         $game->players[$i * 11] = ['player_name' => "P$i"];
     }
+    $game->preferences = [11 => 1]; // the first player confirms turns
+    $undone = 0;
     $setup = new \ReflectionMethod($game, 'setupNewGame');
     $next = $setup->invoke($game, $game->players, []);
     $numbers = array_map(fn ($c) => $c->number, array_values(array_filter($game->cards->all(), fn ($c) => $c->cardKey === 'kontor')));
@@ -53,6 +55,15 @@ function play(int $players, int $seed, int $scoreOption): array
             foreach (array_keys($game->players) as $pid) {
                 ensure($game->cards->countItemsInLocation(['hand', $pid]) === 3, "3 hand cards at round start");
             }
+        }
+        $game->endRequest();
+        if ($name === 'ConfirmTurn' && $undone < 5) {
+            // take the turn back: everything must be as at the start of the turn
+            $undone++;
+            $before = serialize($game->savepoint);
+            $next = $state->actUndo($game->active);
+            ensure(serialize($game->snapshot()) === $before, 'undo does not restore the savepoint');
+            continue;
         }
         switch ($state->type) {
             case StateType::GAME:
@@ -79,6 +90,9 @@ function play(int $players, int $seed, int $scoreOption): array
             $cells["$x,$y"] = true;
         }
     }
+    ensure($undone === 5, 'undo was not exercised');
+    $built = array_sum(array_column($game->bga->playerStats->data, 'buildings_built'));
+    ensure($built === count($game->board()->buildings()), 'statistic buildings_built');
     $money = $game->bga->globals->get('money');
     ensure($game->bga->playerScore->data == $money, 'scores revealed at the end');
     if ($scoreOption === Game::SCORES_HIDDEN) {

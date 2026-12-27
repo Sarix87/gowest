@@ -1,28 +1,11 @@
-{    
-    // Statistics for the table
-    "table": {},
-    
-    // Statistics for each player
-    "player": {
-      /* 
-      EXAMPLE:
-
-      "turns_number": {
-        "id": 10,
-        "name": "Number of turns",
-        "type": "int"
-      },
-      "player_teststat1": {
-        "id": 11,
-        "name": "player test stat 1",
-        "type": "int"
-      },
-      "player_teststat2": {
-        "id": 12,
-        "name": "player test stat 2",
-        "type": "float"
-      }
-      */
-
-    }
+{
+  "table": {},
+  "player": {
+    "buildings_built": { "id": 10, "name": "Buildings built", "type": "int" },
+    "money_from_cards": { "id": 11, "name": "Dollars from card conditions", "type": "int" },
+    "money_from_bonus": { "id": 12, "name": "Dollars from build bonus", "type": "int" },
+    "money_from_farms": { "id": 13, "name": "Dollars from farm sets", "type": "int" },
+    "cards_swapped": { "id": 14, "name": "Cards swapped", "type": "int" },
+    "cards_discarded": { "id": 15, "name": "Cards discarded without building", "type": "int" }
+  }
 }

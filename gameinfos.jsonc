@@ -86,5 +86,9 @@
     },
 
     // Trigger an exception when PHP detect warnings.
-    "exception_on_warning": true
+    "exception_on_warning": true,
+
+    // Savepoint for the "Cancel" of the optional confirmation of a turn (see ConfirmTurn).
+    // Only tables created after this was switched on can use it.
+    "db_undo_support": true
 }

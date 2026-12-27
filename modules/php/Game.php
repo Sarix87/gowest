@@ -26,6 +26,9 @@ class Game extends \Bga\GameFramework\Table
     public const SCORES_OPEN = 2;
     public const MAP_BY_PLAYERS = 1;
 
+    /** user preference: ask for a confirmation after building, with the possibility to take it back */
+    public const PREFERENCE_CONFIRM = 100;
+
     public const ROUNDS = 4;
     public const DRAFT_SIZE = [2 => 7, 3 => 6, 4 => 5];
     private const MAP_SIZE_BY_PLAYERS = [2 => 21, 3 => 23, 4 => 25];
@@ -113,6 +116,12 @@ class Game extends \Bga\GameFramework\Table
         $this->bga->globals->set('startPlayer', $startPlayer);
         $this->bga->globals->set('turns', 0);
         $this->bga->globals->set('money', array_fill_keys($playerIds, 0));
+
+        $this->bga->globals->set('savepoint', false);
+        $this->bga->playerStats->init(
+            ['buildings_built', 'money_from_cards', 'money_from_bonus', 'money_from_farms', 'cards_swapped', 'cards_discarded'],
+            0,
+        );
 
         $this->activeNextPlayer();
 
@@ -257,9 +266,15 @@ class Game extends \Bga\GameFramework\Table
 
         $board = $this->board();
         $buildings = $board->buildings();
-        $money = Scoring::card($board, $def, $buildings[count($buildings) - 1])
-            + Scoring::buildBonus($earlier, $def->type)
-            + ($def->farmSymbol !== null ? FarmSets::add($sets, $def->farmSymbol)['money'] : 0);
+        $fromCard = Scoring::card($board, $def, $buildings[count($buildings) - 1]);
+        $fromBonus = Scoring::buildBonus($earlier, $def->type);
+        $fromFarm = $def->farmSymbol !== null ? FarmSets::add($sets, $def->farmSymbol)['money'] : 0;
+        $money = $fromCard + $fromBonus + $fromFarm;
+
+        $this->bga->playerStats->inc('buildings_built', 1, $playerId);
+        $this->bga->playerStats->inc('money_from_cards', $fromCard, $playerId);
+        $this->bga->playerStats->inc('money_from_bonus', $fromBonus, $playerId);
+        $this->bga->playerStats->inc('money_from_farms', $fromFarm, $playerId);
 
         $this->bga->notify->all('log', clienttranslate('${player_name} builds a building'), [
             'player_id' => $playerId,
@@ -299,6 +314,31 @@ class Game extends \Bga\GameFramework\Table
         foreach ($this->bga->globals->get('money') as $playerId => $money) {
             $this->bga->playerScore->set((int) $playerId, (int) $money);
         }
+    }
+
+    // --- undo ---
+
+    /**
+     * Called when a building turn starts. The savepoint is only made for players who want the confirmation;
+     * the flag keeps a preference switched on in the middle of a turn from restoring an older savepoint.
+     */
+    public function prepareUndo(int $playerId): void
+    {
+        $wanted = $this->bga->userPreferences->get($playerId, self::PREFERENCE_CONFIRM) === 1;
+        $this->bga->globals->set('savepoint', $wanted);
+        if ($wanted) {
+            $this->undoSavepoint();
+        }
+    }
+
+    /** Where a building turn goes after its action. */
+    public function afterTurnAction(string $next): string
+    {
+        if (!$this->bga->globals->get('savepoint')) {
+            return $next;
+        }
+        $this->bga->globals->set('afterConfirm', $next);
+        return States\ConfirmTurn::class;
     }
 
     // --- views ---

@@ -20,6 +20,11 @@ class Build extends GameState
             descriptionMyTurn: clienttranslate('${you} must play a card and build'));
     }
 
+    public function onEnteringState(int $activePlayerId)
+    {
+        $this->game->prepareUndo($activePlayerId);
+    }
+
     public function getArgs(int $activePlayerId): array
     {
         $hand = $this->game->cards->getItemsInLocation(['hand', $activePlayerId])->values();
@@ -39,7 +44,7 @@ class Build extends GameState
         $card = $this->game->ownCard($cardId, 'hand', $activePlayerId);
         $this->game->build($activePlayerId, $card, $x, $y, $orientation);
         $this->game->sync();
-        return NextPlayer::class;
+        return $this->game->afterTurnAction(NextPlayer::class);
     }
 
     /** Only if no hand card can be built (p. 5). */
@@ -50,12 +55,13 @@ class Build extends GameState
             throw new UserException(clienttranslate('You can still build'));
         }
         $this->game->discardCard($this->game->ownCard($cardId, 'hand', $activePlayerId));
+        $this->bga->playerStats->inc('cards_discarded', 1, $activePlayerId);
         $this->notify->all('log', clienttranslate('${player_name} cannot build and discards a card'), [
             'player_id' => $activePlayerId,
             'player_name' => $this->game->getPlayerNameById($activePlayerId),
         ]);
         $this->game->sync();
-        return NextPlayer::class;
+        return $this->game->afterTurnAction(NextPlayer::class);
     }
 
     public function zombie(int $playerId)

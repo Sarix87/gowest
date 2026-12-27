@@ -22,6 +22,9 @@ namespace Bga\GameFramework {
         public array $multi = [];
         public ?string $multiNext = null;
         public array $options = [];
+        public array $preferences = [];
+        public bool $savepointPending = false;
+        public ?array $savepoint = null;
         public object $gamestate;
 
         public function __construct()
@@ -45,11 +48,21 @@ namespace Bga\GameFramework {
                     public function __construct(private Table $t) {}
                     public function get(int $id): ?int { return $this->t->options[$id] ?? null; }
                 },
-                'itemManagerFactory' => new class {
+                'itemManagerFactory' => new class($table) {
+                    public function __construct(private Table $t) {}
                     public function createItemManager(string $class, array $locations = []): Components\ItemManager\ItemManager
                     {
-                        return new Components\ItemManager\ItemManager($class, $locations);
+                        return $this->t->items = new Components\ItemManager\ItemManager($class, $locations);
                     }
+                },
+                'userPreferences' => new class($table) {
+                    public function __construct(private Table $t) {}
+                    public function get(int $playerId, int $prefId): ?int { return $this->t->preferences[$playerId] ?? 0; }
+                },
+                'playerStats' => new class {
+                    public array $data = [];
+                    public function init(array $names, int $value): void {}
+                    public function inc(string $name, int $value, int $playerId): void { $this->data[$playerId][$name] = ($this->data[$playerId][$name] ?? 0) + $value; }
                 },
             ];
             $this->gamestate = new class($table) {
@@ -60,6 +73,27 @@ namespace Bga\GameFramework {
                 public function checkPossibleAction(string $a): void {}
                 public function changeActivePlayer(int $pid): void { $this->t->active = $pid; }
             };
+        }
+
+        public object $items;
+
+        // like BGA, the savepoint is taken when the request is finished
+        public function undoSavepoint(): void { $this->savepointPending = true; }
+        public function endRequest(): void
+        {
+            if ($this->savepointPending) {
+                $this->savepoint = $this->snapshot();
+                $this->savepointPending = false;
+            }
+        }
+        public function undoRestorePoint(): void
+        {
+            [$this->buildings, $items, $this->bga->globals->data, $this->bga->playerScore->data, $this->bga->playerStats->data] = $this->savepoint;
+            $this->items->restore($items);
+        }
+        public function snapshot(): array
+        {
+            return [$this->buildings, $this->items->copy(), $this->bga->globals->data, $this->bga->playerScore->data, $this->bga->playerStats->data];
         }
 
         public function getGameinfos(): array { return ['player_colors' => ['111111', 'eeeeee', '88ccaa', 'aa6699']]; }
@@ -96,8 +130,11 @@ namespace Bga\GameFramework\States {
         public object $globals;
         public object $notify;
 
+        public object $bga;
+
         public function __construct($game, public int $id, public \Bga\GameFramework\StateType $type, public string $description = '', public string $descriptionMyTurn = '', public bool $updateGameProgression = false)
         {
+            $this->bga = $game->bga;
             $this->gamestate = $game->gamestate;
             $this->globals = $game->bga->globals;
             $this->notify = $game->bga->notify;
@@ -207,5 +244,7 @@ namespace Bga\GameFramework\Components\ItemManager {
         }
 
         public function all(): array { return $this->items; }
+        public function copy(): array { return array_map(fn ($i) => clone $i, $this->items); }
+        public function restore(array $items): void { $this->items = array_map(fn ($i) => clone $i, $items); }
     }
 }
