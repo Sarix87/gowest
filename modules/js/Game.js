@@ -277,7 +277,13 @@ export class Game {
     }
 
     onMapClick(x, y) {
-        if (!this.placing()) return;
+        const placing = this.placing();
+        if (!placing) return;
+        // tapping the grip cell of the placed tile turns it
+        if (placing.ghost?.grip === `${x},${y}`) {
+            this.onMenu('cw');
+            return;
+        }
         this.ghost = { tx: x, ty: y };
         this.render();
     }
