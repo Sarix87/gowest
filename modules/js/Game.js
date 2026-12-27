@@ -185,9 +185,11 @@ export class Game {
 
         this.bga.gameArea.getElement().insertAdjacentHTML('beforeend', `
             <div id="gw_info"></div>
-            <div id="gw_track"></div>
             <div id="gw_layout">
-                <div id="gw_map_scroll"><div id="gw_map_area"><div id="gw_map"></div><div id="gw_menu"></div></div></div>
+                <div id="gw_board">
+                    <div id="gw_map_scroll"><div id="gw_map_area"><div id="gw_map"></div><div id="gw_menu"></div></div></div>
+                    <div id="gw_track"></div>
+                </div>
                 <div id="gw_side">
                     <div id="gw_cards"></div>
                     <div id="gw_played"></div>
@@ -470,21 +472,22 @@ export class Game {
 
     /**
      * The money track as in the box: a loop of two halves (1-9, $10) with a start field each.
-     * Spaces 0-9 are the upper row from left to right, 10-19 the lower row from right to left.
+     * It stands upright next to the board (p. 3): spaces 0-9 are the right column from top to bottom,
+     * 10-19 the left column from bottom to top.
      */
     renderTrack() {
         const players = Object.entries(this.public.players);
         const markers = filter => players.filter(([, p]) => filter(p)).map(([id]) =>
             `<i style="background:#${this.gamedatas.players[id].color}" title="${this.gamedatas.players[id].name}"></i>`).join('');
-        const space = (row, column, kind, label, content) =>
-            `<div class="gw_space${kind}" style="grid-row:${row};grid-column:${column}"><span>${label}</span><div>${content}</div></div>`;
+        const space = (column, row, kind, label, content) =>
+            `<div class="gw_space${kind}" style="grid-column:${column};grid-row:${row}"><span>${label}</span><div>${content}</div></div>`;
 
-        const spaces = [0, 1].map(half => space(half + 1, half ? 11 : 1, ' gw_space_start', _('Start'),
+        const spaces = [0, 1].map(half => space(half ? 1 : 2, half ? 11 : 1, ' gw_space_start', _('Start'),
             markers(p => p.track < 0 && p.start === half)));
         for (let position = 0; position < 20; position++) {
             const step = position % 10 + 1;
             const upper = position < 10;
-            spaces.push(space(upper ? 1 : 2, upper ? step + 1 : 11 - step, step === 10 ? ' gw_space_ten' : '',
+            spaces.push(space(upper ? 2 : 1, upper ? step + 1 : 11 - step, step === 10 ? ' gw_space_ten' : '',
                 step === 10 ? '$10 ★' : step, markers(p => p.track === position)));
         }
         document.getElementById('gw_track').innerHTML = spaces.join('');

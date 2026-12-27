@@ -41,7 +41,7 @@
 .gw_type_order { background: #d9c7a8; color: #222; }
 
 /* room for the placement buttons around tiles at the edge */
-#gw_map_scroll { flex: 0 1 auto; min-width: 0; overflow: auto; max-width: 100%; }
+#gw_map_scroll { flex: 0 1 auto; min-width: 0; overflow: auto; }
 #gw_map_area { position: relative; width: max-content; margin: 34px; }
 #gw_menu { position: absolute; inset: 0; pointer-events: none; }
 .gw_place_tool { position: absolute; }
@@ -83,8 +83,10 @@
 }
 
 /* money track */
-#gw_track { display: grid; grid-template-columns: repeat(11, minmax(28px, 44px)); gap: 2px; width: max-content; max-width: 100%; margin: 4px 0 8px; padding: 4px; background: #5a4630; border-radius: 6px; }
-.gw_space { min-height: 40px; padding: 2px 0; background: #f2e8cf; color: #222; border-radius: 4px; text-align: center; font-size: 12px; }
+#gw_track { display: grid; grid-template-columns: repeat(2, 42px); grid-auto-rows: 44px; gap: 2px; margin-top: 34px; padding: 4px; background: #5a4630; border-radius: 6px; }
+/* the board and the upright track stay together */
+#gw_board { display: flex; align-items: flex-start; flex: 0 1 auto; min-width: 0; max-width: 100%; }
+.gw_space { padding: 2px 0; background: #f2e8cf; color: #222; border-radius: 4px; text-align: center; font-size: 12px; }
 .gw_space_ten { background: #5b8fc0; color: #fff; }
 .gw_space_start { background: #2f2a24; color: #fff; }
 .gw_space div { display: flex; flex-wrap: wrap; justify-content: center; gap: 1px; margin-top: 2px; }
