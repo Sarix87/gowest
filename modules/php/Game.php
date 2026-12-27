@@ -140,6 +140,13 @@ class Game extends \Bga\GameFramework\Table
             'players' => $this->getCollectionFromDb('SELECT `player_id` `id`, `player_no` `no`, `player_score` `score`, `player_color` `color`, `player_name` `name` FROM `player`'),
             'defs' => array_map(fn (CardDef $d) => [
                 'key' => $d->key,
+                'name' => $this->cardName($d->key),
+                'terrain' => $d->terrain,
+                'wagon' => $d->wagon,
+                'needsTerrain' => $d->needsTerrain,
+                'needsType' => $d->needsType,
+                'keepDistance' => $d->keepDistance,
+                'scoring' => $d->scoring,
                 'type' => $d->type,
                 'shapes' => array_map(fn (int $o) => Shape::orient($d->shape, $o), range(0, Shape::ORIENTATIONS - 1)),
                 'canon' => Placement::canonicalOrientations($d),
@@ -185,6 +192,24 @@ class Game extends \Bga\GameFramework\Table
     public function def(string $key): CardDef
     {
         return PlaceholderData::cards()[$key];
+    }
+
+    /** placeholder names until the real card list is available */
+    public function cardName(string $key): string
+    {
+        return match ($key) {
+            'kontor' => clienttranslate('Kontor'),
+            'saloon' => clienttranslate('Saloon'),
+            'lumberjack' => clienttranslate('Lumberjack'),
+            'goldmine' => clienttranslate('Gold mine'),
+            'smithy' => clienttranslate('Smithy'),
+            'orchard' => clienttranslate('Orchard'),
+            'ranch' => clienttranslate('Ranch'),
+            'fishery' => clienttranslate('Fishery'),
+            'vineyard' => clienttranslate('Vineyard'),
+            'wheatfield' => clienttranslate('Wheat field'),
+            'order_demo' => clienttranslate('Order (placeholder)'),
+        };
     }
 
     private function toBuilding(array $row): Building
@@ -269,18 +294,19 @@ class Game extends \Bga\GameFramework\Table
         $fromCard = Scoring::card($board, $def, $buildings[count($buildings) - 1]);
         $fromBonus = Scoring::buildBonus($earlier, $def->type);
         $fromFarm = $def->farmSymbol !== null ? FarmSets::add($sets, $def->farmSymbol)['money'] : 0;
-        $money = $fromCard + $fromBonus + $fromFarm;
 
         $this->bga->playerStats->inc('buildings_built', 1, $playerId);
         $this->bga->playerStats->inc('money_from_cards', $fromCard, $playerId);
         $this->bga->playerStats->inc('money_from_bonus', $fromBonus, $playerId);
         $this->bga->playerStats->inc('money_from_farms', $fromFarm, $playerId);
 
-        $this->bga->notify->all('log', clienttranslate('${player_name} builds a building'), [
+        $this->bga->notify->all('log', clienttranslate('${player_name} builds ${card_name}'), [
             'player_id' => $playerId,
             'player_name' => $this->getPlayerNameById($playerId),
+            'card_name' => $this->cardName($def->key),
+            'i18n' => ['card_name'],
         ]);
-        $this->earn($playerId, $money);
+        $this->earn($playerId, $fromCard, $fromBonus, $fromFarm);
     }
 
     private function scoresOpen(): bool
@@ -288,8 +314,10 @@ class Game extends \Bga\GameFramework\Table
         return $this->bga->tableOptions->get(self::OPTION_SCORES) === self::SCORES_OPEN;
     }
 
-    public function earn(int $playerId, int $amount): void
+    /** Adds the money of a new building and logs how it is made up. */
+    public function earn(int $playerId, int $fromCard, int $fromBonus, int $fromFarm): void
     {
+        $amount = $fromCard + $fromBonus + $fromFarm;
         if ($amount === 0) {
             return;
         }
@@ -297,14 +325,20 @@ class Game extends \Bga\GameFramework\Table
         $money[$playerId] += $amount;
         $this->bga->globals->set('money', $money);
 
-        $args = ['player_id' => $playerId, 'player_name' => $this->getPlayerNameById($playerId), 'amount' => $amount];
-        $message = clienttranslate('${player_name} earns ${amount} $');
+        $args = [
+            'player_id' => $playerId,
+            'player_name' => $this->getPlayerNameById($playerId),
+            'amount' => $amount,
+            'from_card' => $fromCard,
+            'from_bonus' => $fromBonus,
+            'from_farm' => $fromFarm,
+        ];
         if ($this->scoresOpen()) {
             $this->bga->playerScore->set($playerId, $money[$playerId]);
-            $this->bga->notify->all('log', $message, $args);
+            $this->bga->notify->all('log', clienttranslate('${player_name} earns ${amount} $ (card: ${from_card}, build bonus: ${from_bonus}, farm set: ${from_farm})'), $args);
         } else {
             // hidden scores: only the player learns the amount
-            $this->bga->notify->player($playerId, 'log', $message, $args);
+            $this->bga->notify->player($playerId, 'log', clienttranslate('You earn ${amount} $ (card: ${from_card}, build bonus: ${from_bonus}, farm set: ${from_farm})'), $args);
         }
     }
 

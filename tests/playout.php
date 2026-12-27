@@ -97,7 +97,7 @@ function play(int $players, int $seed, int $scoreOption): array
     ensure($game->bga->playerScore->data == $money, 'scores revealed at the end');
     if ($scoreOption === Game::SCORES_HIDDEN) {
         foreach ($game->bga->notify->log as [$to, $type, $msg, $args]) {
-            ensure($to !== null || !str_contains($msg, 'earns'), 'hidden amounts must not be public');
+            ensure($to !== null || !str_contains($msg, ' earn'), 'hidden amounts must not be public');
             if ($type === 'publicView') {
                 foreach ($args['view']['players'] as $p) {
                     ensure($p['money'] === null && $p['track'] < 10, 'hidden totals must not be public');

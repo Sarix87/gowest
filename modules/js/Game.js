@@ -2,12 +2,6 @@
  * Go West (Skellig Games) - client. Card names, shapes and the map are placeholders.
  */
 
-const NAMES = {
-    kontor: 'Kontor', saloon: 'Saloon', lumberjack: 'Lumberjack', goldmine: 'Gold mine', smithy: 'Smithy',
-    orchard: 'Orchard', ranch: 'Ranch', fishery: 'Fishery', vineyard: 'Vineyard', wheatfield: 'Wheat field',
-    order_demo: 'Order (placeholder)',
-};
-
 // placeholders until the real card graphics exist
 const TYPE_SYMBOLS = { lumber: '🪓', mine: '⛏', farm: '🔱', production: '⚙', city: '🏠' };
 const FARM_SYMBOLS = { apple: '🍎', cow: '🐄', fish: '🐟', grape: '🍇', wheat: '🌾' };
@@ -178,6 +172,7 @@ export class Game {
         this.orientation = null;
         this.current = null;
         this.active = false;
+        this.tooltipIds = [];
         for (const [name, type] of Object.entries({ StartDiscard, PlaceKontor, Draft, Build, ConfirmTurn, ChooseOrder, Mulligan })) {
             bga.states.register(name, new type(this, bga));
         }
@@ -190,6 +185,7 @@ export class Game {
 
         this.bga.gameArea.getElement().insertAdjacentHTML('beforeend', `
             <div id="gw_info"></div>
+            <div id="gw_track"></div>
             <div id="gw_layout">
                 <div id="gw_map_scroll"><div id="gw_map_area"><div id="gw_map"></div><div id="gw_menu"></div></div></div>
                 <div id="gw_side">
@@ -361,10 +357,11 @@ export class Game {
             colors[player.id] = '#' + player.color;
         }
 
+        this.tooltipIds.forEach(id => this.bga.gameui.removeTooltip(id));
         document.getElementById('gw_info').textContent = view.round ? _('Round') + ' ' + view.round + ' / 4' : _('Setup');
 
         const placing = this.placing();
-        const cardHtml = (card, zone) => `<div class="gw_card gw_type_${gamedatas.defs[card.cardKey].type}${this.selected.has(card.id) || zone === 'pick' ? ' gw_selected' : ''}" data-card="${card.id}" data-zone="${zone}">
+        const cardHtml = (card, zone) => `<div class="gw_card gw_type_${gamedatas.defs[card.cardKey].type}${this.selected.has(card.id) || zone === 'pick' ? ' gw_selected' : ''}" id="gw_card_${card.id}" data-card="${card.id}" data-zone="${zone}" data-key="${card.cardKey}">
             ${this.titleHtml(card.cardKey)}${this.shapeHtml(card.cardKey, this.selected.has(card.id) && zone === 'hand' ? this.orientation ?? 0 : 0)}</div>`;
         // the chosen card stays in its place in the draft, only marked; sorting by id keeps the order stable
         const zoneCards = zone => zone !== 'draft' ? this.private[zone]
@@ -394,7 +391,7 @@ export class Game {
             if (ghost.has(key)) classes.push(placing.ghost.legal ? 'gw_ghost' : 'gw_ghost_bad');
             if (placing?.ghost?.grip === key) classes.push('gw_grip');
             const marker = entry?.marker ? `<i style="background:${colors[entry.building.owner]}"></i>` : '';
-            const title = entry ? ` title="${_(NAMES[entry.building.key])}"` : '';
+            const title = entry ? ` title="${_(gamedatas.defs[entry.building.key].name)}"` : '';
             return `<div class="${classes.join(' ')}" data-x="${x}" data-y="${y}"${title}>${marker}</div>`;
         }).join('')).join('');
 
@@ -405,8 +402,14 @@ export class Game {
         const order = Object.keys(view.players).sort((a, b) => (Number(b) === me) - (Number(a) === me));
         document.getElementById('gw_played').innerHTML = order.map(id => `
             <div class="gw_display"><h4>${this.bga.players.getFormattedPlayerName(Number(id))}</h4>
-            <div class="gw_stack">${view.players[id].played.map(c => `<div class="gw_played_card gw_type_${gamedatas.defs[c.cardKey].type}">
+            <div class="gw_stack">${view.players[id].played.map(c => `<div class="gw_played_card gw_type_${gamedatas.defs[c.cardKey].type}" id="gw_card_${c.id}" data-key="${c.cardKey}">
                 ${this.titleHtml(c.cardKey)}${this.shapeHtml(c.cardKey, 0)}</div>`).join('')}</div></div>`).join('');
+
+        this.tooltipIds = [...document.querySelectorAll('#gw_side [data-key]')].map(node => {
+            this.bga.gameui.addTooltipHtml(node.id, this.tooltipHtml(node.dataset.key));
+            return node.id;
+        });
+        this.renderTrack();
 
         for (const [id, p] of Object.entries(view.players)) {
             const own = Number(id) === this.bga.players.getCurrentPlayerId() ? this.private?.money : null;
@@ -421,7 +424,61 @@ export class Game {
         const def = this.gamedatas.defs[cardKey];
         const symbols = def.bonus.map(type => `<em class="gw_type_${type}">${TYPE_SYMBOLS[type]}</em>`);
         if (def.farmSymbol) symbols.push(`<em class="gw_farm_symbol">${FARM_SYMBOLS[def.farmSymbol]}</em>`);
-        return `<div class="gw_title"><span>${_(NAMES[cardKey])}</span><span class="gw_symbols">${symbols.join('')}</span></div>`;
+        return `<div class="gw_title"><span>${_(def.name)}</span><span class="gw_symbols">${symbols.join('')}</span></div>`;
+    }
+
+    /** what the card requires and pays */
+    tooltipHtml(cardKey) {
+        const def = this.gamedatas.defs[cardKey];
+        const types = { lumber: _('lumber'), mine: _('mine'), farm: _('farm'), production: _('production'), city: _('city'), order: _('order') };
+        const terrains = { steppe: _('steppe'), forest: _('forest'), mountain: _('mountain'), river: _('river') };
+        const farms = { apple: _('apple'), cow: _('cattle'), fish: _('fish'), grape: _('grapes'), wheat: _('wheat') };
+        const fill = (text, values) => text.replace(/\$\{(\w+)\}/g, (match, key) => values[key]);
+        const lines = [fill(_('Build on: ${terrain}'), { terrain: terrains[def.terrain] })];
+        lines.push(def.wagon ? _('Need not touch your own buildings') : _('Must share an edge with one of your buildings'));
+        for (const [terrain, count] of Object.entries(def.needsTerrain)) {
+            lines.push(fill(_('Must border on ${count} free ${terrain} field(s)'), { count, terrain: terrains[terrain] }));
+        }
+        for (const type of def.needsType) {
+            lines.push(fill(_('Must border on a ${type} building'), { type: types[type] }));
+        }
+        if (def.keepDistance) {
+            lines.push(fill(_('No other ${name} within range ${range}'), { name: _(def.name), range: def.keepDistance }));
+        }
+
+        const rule = def.scoring;
+        if (rule.kind === 'fixed_plus_terrain') {
+            lines.push(fill(_('Pays ${base} $, plus ${extra} $ if it borders on ${terrain}'), { ...rule, terrain: terrains[rule.terrain] }));
+        } else if (rule.kind === 'ore') {
+            lines.push(fill(_('Pays ${gold} $ per gold and ${silver} $ per silver field it covers'), rule));
+        } else if (rule.kind === 'sets_in_range') {
+            lines.push(fill(_('Pays ${value} $ per set of ${types} buildings within range ${range} (all players)'), { ...rule, types: rule.types.map(t => types[t]).join(' + ') }));
+        } else if (rule.kind === 'area_neighbours') {
+            lines.push(fill(_('Pays ${value} $ per ${types} building bordering its city area (max. ${max} $)'), { ...rule, types: rule.types.map(t => types[t]).join(' / ') }));
+        }
+        if (def.farmSymbol) {
+            lines.push(fill(_('Farm symbol: ${symbol}. A set of 1-7 different symbols pays 5/6/7/8/10/12/15 $'), { symbol: farms[def.farmSymbol] }));
+        }
+        if (def.bonus.length) {
+            lines.push(fill(_('Build bonus: 1 $ for each building of these types you build later: ${types}'), { types: def.bonus.map(t => types[t]).join(', ') }));
+        }
+        if (def.type === 'order') {
+            lines.push(_('Order card: placeholder, no scoring yet'));
+        }
+        return `<div class="gw_tooltip"><b>${_(def.name)}</b> (${types[def.type]})<ul>${lines.map(l => `<li>${l}</li>`).join('')}</ul></div>`;
+    }
+
+    /**
+     * Money track with the positions 0-9 only. The board in the box has two halves, showing them would
+     * reveal more about hidden totals than the approved 0-9.
+     */
+    renderTrack() {
+        const players = Object.entries(this.public.players);
+        document.getElementById('gw_track').innerHTML = Array.from({ length: 10 }, (_unused, position) => {
+            const markers = players.filter(([, p]) => p.track === position).map(([id]) =>
+                `<i style="background:#${this.gamedatas.players[id].color}" title="${this.gamedatas.players[id].name}"></i>`).join('');
+            return `<div class="gw_space${position === 0 ? ' gw_space_ten' : ''}"><span>${position === 0 ? '0 / $10' : position}</span><div>${markers}</div></div>`;
+        }).join('');
     }
 
     shapeHtml(cardKey, orientation) {
