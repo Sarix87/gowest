@@ -214,7 +214,8 @@ export class Game {
 
     refreshButtons() {
         this.bga.statusBar.removeActionButtons();
-        if (this.current) this.current.buttons(this.active);
+        // only the draft offers something to inactive players (changing the choice)
+        if (this.current && (this.active || this.current instanceof Draft)) this.current.buttons(this.active);
     }
 
     toggle(id) {
