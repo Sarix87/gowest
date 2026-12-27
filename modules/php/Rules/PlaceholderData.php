@@ -32,7 +32,26 @@ final class PlaceholderData
             new CardDef('orchard', Building::FARM, $corner, GameMap::STEPPE, wagon: true,
                 needsTerrain: [GameMap::FOREST => 1], farmSymbol: 'apple'),
         ];
+        foreach (['ranch' => 'cow', 'fishery' => 'fish', 'vineyard' => 'grape', 'wheatfield' => 'wheat'] as $key => $symbol) {
+            $cards[] = new CardDef($key, Building::FARM, $corner, GameMap::STEPPE, wagon: true, farmSymbol: $symbol);
+        }
+        $cards[] = new CardDef('order_demo', Building::ORDER, $line2, GameMap::STEPPE);
         return array_combine(array_map(fn (CardDef $c) => $c->key, $cards), $cards);
+    }
+
+    /** @return array<string,int> building deck: card key => copies (98 cards) */
+    public static function buildingDeck(): array
+    {
+        return [
+            'saloon' => 20, 'lumberjack' => 16, 'goldmine' => 14, 'smithy' => 16,
+            'orchard' => 8, 'ranch' => 6, 'fishery' => 6, 'vineyard' => 6, 'wheatfield' => 6,
+        ];
+    }
+
+    /** @return array<string,int> order deck (24 cards) */
+    public static function orderDeck(): array
+    {
+        return ['order_demo' => 24];
     }
 
     /** An invented map: a diagonal river with patches of forest and mountains. */

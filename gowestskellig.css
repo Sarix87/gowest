@@ -1,65 +1,41 @@
-/**
- *------
- * BGA framework: Gregory Isabelli & Emmanuel Colin & BoardGameArena
- * GoWestSkellig implementation : © <Your name here> <Your email address here>
- *
- * This code has been produced on the BGA studio platform for use on http://boardgamearena.com.
- * See http://en.boardgamearena.com/#!doc/Studio for more information.
- * -----
- */
+#gw_info { font-weight: bold; margin-bottom: 4px; }
+#gw_cards, #gw_played { display: flex; flex-wrap: wrap; gap: 12px; }
+.gw_zone h4 { margin: 4px 0; }
+.gw_card {
+    display: inline-flex; flex-direction: column; align-items: center; justify-content: space-between;
+    width: 90px; min-height: 90px; margin: 2px; padding: 4px; vertical-align: top;
+    border: 3px solid transparent; border-radius: 6px; cursor: pointer; text-align: center;
+}
+.gw_card.gw_selected { border-color: #000; box-shadow: 0 0 6px 2px #fff; }
+.gw_shape { display: grid; gap: 1px; }
+.gw_shape b { width: 10px; height: 10px; }
+.gw_shape b.gw_on { background: #222; }
+.gw_tag { display: inline-block; margin: 2px; padding: 2px 6px; border-radius: 4px; }
 
-/*
-    This is the CSS stylesheet of your game User Interface.
-    
-    Styles defined on this file will be applied to HTML elements you create (in Game.js).
-    
-    Usually, you are using CSS to:
-    
-    1°) define the overall layout of your game
-        (ex: place the board on the top left, place player's hand beside, place the deck on the right, ...).
+.gw_type_city { background: #4a86c5; color: #fff; }
+.gw_type_farm { background: #e8c547; color: #222; }
+.gw_type_production { background: #c0493b; color: #fff; }
+.gw_type_lumber { background: #8a9a2b; color: #fff; }
+.gw_type_mine { background: #8b8f94; color: #fff; }
+.gw_type_order { background: #d9c7a8; color: #222; }
 
-    2°) create your CSS-sprites:
-        All images of your games should be gathered into a small number of image files. Then, using
-        background-image and background-position CSS properties, you create HTML blocks that can 
-        display these images correctly (see example below).
-    
-    3°) ... anything else:
-        It is really easy to add and remove CSS classes dynamically from your Javascript with
-        dojo.addClass and dojo.removeClass. It is also easy to check if an element has a class
-        (dojo.hasClass) or to get all elements with a specific class (dojo.query). This is why,
-        very often, using CSS classes for the logic of your user interface allow you to do complex
-        thing easily.
-        
-        
-     Note: on the production platform, this file will be compressed and comments will be removed.
-           Consequently, don't hesitate to put as many comments as necessary.
-*/
-
-
-/* Note: you must not use any @import directive */
-
-
-/********* You can start writing your CSS below this line: **********/
-
-
-/*
-    Example of CSS sprites (a black token and a white token, 20x20px each, embedded in the same "tokens.png" 40x20px image):
-
-    .white_token {
-        background-image: url('img/tokens.png');
-        background-position: 0px 0px;
-    }
-    .black_token {
-        background-image: url('img/tokens.png');
-        background-position: -20px 0px;
-    }
-    .token {
-        width: 20px;
-        height: 20px;
-        background-repeat: none;
-    }
-*/
-
-
-
-
+#gw_toolbar { display: flex; gap: 8px; margin: 6px 0; min-height: 28px; }
+#gw_map_scroll { overflow: auto; max-width: 100%; }
+#gw_map { --gw-cell: 26px; display: grid; gap: 1px; width: max-content; background: #6b5a41; border: 1px solid #6b5a41; }
+.gw_cell { width: var(--gw-cell); height: var(--gw-cell); position: relative; box-sizing: border-box; }
+.gw_t_steppe { background: #ead9ad; }
+.gw_t_forest { background: #4f7d46; }
+.gw_t_river { background: #8cc6e6; }
+.gw_t_mountain { background: #c9c9c9; }
+.gw_t_gold { background: radial-gradient(circle, #e0a800 30%, #c9c9c9 32%); }
+.gw_t_silver { background: radial-gradient(circle, #fff 30%, #c9c9c9 32%); }
+.gw_cell.gw_built { box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .45); }
+.gw_cell.gw_type_city { background: #4a86c5; }
+.gw_cell.gw_type_farm { background: #e8c547; }
+.gw_cell.gw_type_production { background: #c0493b; }
+.gw_cell.gw_type_lumber { background: #8a9a2b; }
+.gw_cell.gw_type_mine { background: #8b8f94; }
+.gw_cell.gw_type_order { background: #d9c7a8; }
+.gw_cell i { position: absolute; inset: 6px; border-radius: 2px; border: 1px solid #fff; }
+.gw_cell.gw_legal { cursor: pointer; box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .85); }
+.gw_cell.gw_ghost { background: #333; }

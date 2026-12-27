@@ -5,39 +5,35 @@ declare(strict_types=1);
 namespace Bga\Games\GoWestSkellig\States;
 
 use Bga\GameFramework\StateType;
+use Bga\GameFramework\States\GameState;
+use Bga\GameFramework\States\PossibleAction;
+use Bga\GameFramework\UserException;
 use Bga\Games\GoWestSkellig\Game;
 
-class NextPlayer extends \Bga\GameFramework\States\GameState
+class NextPlayer extends GameState
 {
-
-    function __construct(
-        protected Game $game,
-    ) {
-        parent::__construct($game,
-            id: 90,
-            type: StateType::GAME,
-            updateGameProgression: true,
-        );
+    public function __construct(protected Game $game)
+    {
+        parent::__construct($game, id: 60, type: StateType::GAME);
     }
 
-    /**
-     * Game state action, example content.
-     *
-     * The onEnteringState method of state `nextPlayer` is called everytime the current game state is set to `nextPlayer`.
-     */
-    function onEnteringState(int $activePlayerId) {
-
-        // Give some extra time to the active player when he completed an action
+    public function onEnteringState(int $activePlayerId)
+    {
         $this->game->giveExtraTime($activePlayerId);
-        
-        $this->game->activeNextPlayer();
-
-        // Go to another gamestate
-        $gameEnd = false; // Here, we would detect if the game is over to make the appropriate transition
-        if ($gameEnd) {
-            return EndScore::class;
-        } else {
-            return PlayerTurn::class;
+        $turns = (int) $this->globals->get('turns') + 1;
+        $this->globals->set('turns', $turns);
+        if ($turns < $this->game->getPlayersNumber()) {
+            $this->gamestate->changeActivePlayer($this->game->getPlayerAfter($activePlayerId));
+            return Build::class;
         }
+        $playerIds = array_map('intval', array_keys($this->game->loadPlayersBasicInfos()));
+        if ($this->game->cards->countItemsInLocation(['draft', $playerIds[0]]) > 1) {
+            return Draft::class;
+        }
+        // the last card of every stack is discarded
+        foreach ($playerIds as $playerId) {
+            $this->game->cards->moveAllItemsInLocation(['draft', $playerId], 'discard');
+        }
+        return RoundEnd::class;
     }
 }

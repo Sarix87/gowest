@@ -1,23 +1,20 @@
 {
-  // option ids should be between 100 and 199
-  // See https://en.doc.boardgamearena.com/Options_and_preferences:_gameoptions.json,_gamepreferences.json for more details
-  /*
-  EXAMPLE:
-
-  "101": {
-    "name": "Draft variant",
+  "100": {
+    "name": "Scores",
     "values": {
-      "0": {
-        "name": "No draft"
-      },
-      "1": {
-        "name": "Draft",
-        "description": "Add a draft at the beginning of the game"
-        "tmdisplay": "Draft",
-        "nobeginner": true
-      }
+      "1": { "name": "Hidden", "description": "You only see your own total, of others only the position on the money track" },
+      "2": { "name": "Open", "tmdisplay": "Open scores" }
     },
-    "default": 0
+    "default": 1
+  },
+  "101": {
+    "name": "Map size",
+    "values": {
+      "1": { "name": "According to number of players" },
+      "2": { "name": "21 x 21", "tmdisplay": "21 x 21 map" },
+      "3": { "name": "23 x 23", "tmdisplay": "23 x 23 map" },
+      "4": { "name": "25 x 25", "tmdisplay": "25 x 25 map" }
+    },
+    "default": 1
   }
-  */
 }
