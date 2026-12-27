@@ -26,10 +26,14 @@ class Draft extends GameState
         $this->gamestate->setAllPlayersMultiactive();
     }
 
+    /** Also allowed after choosing, to swap the choice while others are still choosing. */
     #[PossibleAction]
+    #[CheckAction(false)]
     public function actPick(int $cardId, int $currentPlayerId)
     {
+        $this->gamestate->checkPossibleAction('actPick');
         $card = $this->game->ownCard($cardId, 'draft', $currentPlayerId);
+        $this->game->cards->moveAllItemsInLocation(['pick', $currentPlayerId], ['draft', $currentPlayerId]);
         $this->game->cards->moveItem($card, ['pick', $currentPlayerId]);
         $this->notify->player($currentPlayerId, 'privateView', '', ['view' => $this->game->privateView($currentPlayerId)]);
         $this->gamestate->setPlayerNonMultiactive($currentPlayerId, DraftResolve::class);

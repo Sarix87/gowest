@@ -28,27 +28,35 @@ final class Placement
         return self::checkCells($board, $card, $playerId, self::cells($card, $x, $y, $orientation), $board->clearedForest($playerId));
     }
 
+    /**
+     * For every orientation the first one that looks identical (same cells with the same
+     * per-cell terrain). Legal positions are only listed for those.
+     *
+     * @return list<int>
+     */
+    public static function canonicalOrientations(CardDef $card): array
+    {
+        $first = [];
+        $result = [];
+        for ($orientation = 0; $orientation < Shape::ORIENTATIONS; $orientation++) {
+            $signature = [];
+            foreach (Shape::orient($card->shape, $orientation) as $i => [$x, $y]) {
+                $signature[] = "$x,$y," . ($card->cellTerrain[$i] ?? $card->terrain);
+            }
+            sort($signature);
+            $result[] = $first[implode(';', $signature)] ??= $orientation;
+        }
+        return $result;
+    }
+
     /** @return array<int, list<int>> legal positions (y * size + x) per orientation */
     public static function legalPositions(Board $board, CardDef $card, int $playerId): array
     {
         $size = $board->map->size;
         $cleared = $board->clearedForest($playerId);
         $result = [];
-        $seen = [];
-        for ($orientation = 0; $orientation < Shape::ORIENTATIONS; $orientation++) {
+        foreach (array_unique(self::canonicalOrientations($card)) as $orientation) {
             $shape = Shape::orient($card->shape, $orientation);
-            // skip orientations that look identical (same cells with the same per-cell terrain)
-            $signature = [];
-            foreach ($shape as $i => [$cx, $cy]) {
-                $signature[] = "$cx,$cy," . ($card->cellTerrain[$i] ?? $card->terrain);
-            }
-            sort($signature);
-            $signature = implode(';', $signature);
-            if (isset($seen[$signature])) {
-                continue;
-            }
-            $seen[$signature] = true;
-
             for ($y = 0; $y < $size; $y++) {
                 for ($x = 0; $x < $size; $x++) {
                     $cells = array_map(fn (array $c) => [$c[0] + $x, $c[1] + $y], $shape);

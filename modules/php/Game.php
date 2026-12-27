@@ -133,6 +133,7 @@ class Game extends \Bga\GameFramework\Table
                 'key' => $d->key,
                 'type' => $d->type,
                 'shapes' => array_map(fn (int $o) => Shape::orient($d->shape, $o), range(0, Shape::ORIENTATIONS - 1)),
+                'canon' => Placement::canonicalOrientations($d),
             ], PlaceholderData::cards()),
             'map' => $this->mapRows(),
             'public' => $this->publicView(),

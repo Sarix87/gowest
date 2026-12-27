@@ -72,12 +72,17 @@ class PlaceKontor extends State {
 
 class Draft extends State {
     onCard(zone, id) {
-        if (zone === 'draft') this.act('actPick', { cardId: id });
+        if (zone === 'draft') this.bga.actions.performAction('actPick', { cardId: id }, { checkAction: false });
+        else if (zone === 'pick') this.unpick();
+    }
+
+    unpick() {
+        this.bga.actions.performAction('actUnpick', {}, { checkAction: false });
     }
 
     buttons(active) {
         if (!active && !this.bga.players.isCurrentPlayerSpectator()) {
-            this.button(_('Change my choice'), () => this.bga.actions.performAction('actUnpick', {}, { checkAction: false }), { color: 'secondary' });
+            this.button(_('Change my choice'), () => this.unpick(), { color: 'secondary' });
         }
     }
 }
@@ -91,6 +96,7 @@ class Build extends State {
         if (zone !== 'hand') return;
         this.game.selected = new Set([id]);
         this.game.ghost = null;
+        this.game.orientation = null;
         this.game.render();
         this.game.refreshButtons();
     }
@@ -157,7 +163,7 @@ export class Game {
         this.bga = bga;
         this.selected = new Set();
         this.ghost = null;
-        this.orientationIndex = 0;
+        this.orientation = null;
         this.current = null;
         this.active = false;
         for (const [name, type] of Object.entries({ StartDiscard, PlaceKontor, Draft, Build, ChooseOrder, Mulligan })) {
@@ -173,8 +179,7 @@ export class Game {
         this.bga.gameArea.getElement().insertAdjacentHTML('beforeend', `
             <div id="gw_info"></div>
             <div id="gw_cards"></div>
-            <div id="gw_toolbar"></div>
-            <div id="gw_map_scroll"><div id="gw_map"></div></div>
+            <div id="gw_map_scroll"><div id="gw_map_area"><div id="gw_map"></div><div id="gw_menu"></div></div></div>
             <div id="gw_played"></div>`);
         for (const player of Object.values(gamedatas.players)) {
             this.bga.playerPanels.getElement(player.id).insertAdjacentHTML('beforeend', `<div id="gw_panel_${player.id}"></div>`);
@@ -182,13 +187,14 @@ export class Game {
 
         document.getElementById('gw_cards').addEventListener('click', e => {
             const card = e.target.closest('[data-card]');
-            if (card && this.active) this.current?.onCard(card.dataset.zone, Number(card.dataset.card));
+            // in the draft the choice can still be changed after becoming inactive
+            if (card && (this.active || this.current instanceof Draft)) this.current?.onCard(card.dataset.zone, Number(card.dataset.card));
         });
         document.getElementById('gw_map').addEventListener('click', e => {
             const cell = e.target.closest('[data-x]');
             if (cell) this.onMapClick(Number(cell.dataset.x), Number(cell.dataset.y));
         });
-        document.getElementById('gw_toolbar').addEventListener('click', e => this.onToolbar(e.target.dataset.tool));
+        document.getElementById('gw_menu').addEventListener('click', e => this.onMenu(e.target.closest('[data-tool]')?.dataset.tool));
 
         this.render();
         this.bga.notifications.setupPromiseNotifications();
@@ -199,7 +205,7 @@ export class Game {
         this.active = active;
         this.selected = new Set();
         this.ghost = null;
-        this.orientationIndex = 0;
+        this.orientation = null;
         state.order = state.discard = undefined;
         this.render();
         this.refreshButtons();
@@ -225,13 +231,11 @@ export class Game {
 
     // --- placement ---
 
-    /** card definition and legal orientations for the card being placed */
+    /** the card being placed: its orientation, ghost cells and legal positions */
     placing() {
         if (!this.active || !this.current) return null;
         const legal = this.current.placements();
         if (!legal) return null;
-        const orientations = Object.keys(legal).map(Number);
-        if (!orientations.length) return null;
         let cardKey;
         if (this.current.args.cards) {
             cardKey = this.current.args.cards[0].cardKey;
@@ -240,36 +244,109 @@ export class Game {
             cardKey = this.private.hand.find(c => c.id == id)?.cardKey;
         }
         if (!cardKey) return null;
-        const orientation = orientations[this.orientationIndex % orientations.length];
+        const def = this.gamedatas.defs[cardKey];
+        // start with an orientation that fits somewhere
+        this.orientation ??= Number(Object.keys(legal)[0] ?? 0);
         const size = this.gamedatas.map.length;
-        const shape = this.gamedatas.defs[cardKey].shapes[orientation];
-        const spots = legal[orientation].map(p => {
+        const shape = def.shapes[this.orientation];
+        const cellsAt = (x, y) => shape.map(([dx, dy]) => `${x + dx},${y + dy}`);
+        // identical looking orientations share one list of positions
+        const positions = legal[def.canon[this.orientation]] ?? [];
+        const spots = positions.map(p => {
             const x = p % size, y = Math.floor(p / size);
-            return { x, y, cells: shape.map(([dx, dy]) => `${x + dx},${y + dy}`) };
+            return { x, y, cells: cellsAt(x, y) };
         });
-        return { orientation, spots };
+        const width = Math.max(...shape.map(c => c[0])) + 1;
+        const height = Math.max(...shape.map(c => c[1])) + 1;
+        const ghost = this.ghost && {
+            ...this.ghost,
+            width,
+            height,
+            cells: cellsAt(this.ghost.x, this.ghost.y),
+            legal: positions.includes(this.ghost.y * size + this.ghost.x),
+        };
+        return { def, spots, ghost };
+    }
+
+    /** top left corner so that a tile of the current orientation is centred on cx,cy and on the map */
+    anchor(def, cx, cy) {
+        const shape = def.shapes[this.orientation];
+        const size = this.gamedatas.map.length;
+        const at = (center, axis) => {
+            const length = Math.max(...shape.map(c => c[axis])) + 1;
+            return Math.min(size - length, Math.max(0, Math.round(center - (length - 1) / 2)));
+        };
+        return { x: at(cx, 0), y: at(cy, 1), cx, cy };
     }
 
     onMapClick(x, y) {
         const placing = this.placing();
         if (!placing) return;
-        const key = `${x},${y}`;
         // several positions may cover the cell: repeated clicks cycle through them
-        const matches = placing.spots.filter(s => s.cells.includes(key));
-        if (!matches.length) return;
-        const previous = this.ghost ? matches.findIndex(s => s.x === this.ghost.x && s.y === this.ghost.y) : -1;
-        this.ghost = matches[(previous + 1) % matches.length];
+        const matches = placing.spots.filter(s => s.cells.includes(`${x},${y}`));
+        if (matches.length) {
+            const previous = this.ghost ? matches.findIndex(s => s.x === this.ghost.x && s.y === this.ghost.y) : -1;
+            const spot = matches[(previous + 1) % matches.length];
+            const shape = placing.def.shapes[this.orientation];
+            this.ghost = {
+                x: spot.x,
+                y: spot.y,
+                cx: spot.x + Math.max(...shape.map(c => c[0])) / 2,
+                cy: spot.y + Math.max(...shape.map(c => c[1])) / 2,
+            };
+        } else {
+            // show it anyway, so it can be turned until it fits
+            this.ghost = this.anchor(placing.def, x, y);
+        }
         this.render();
     }
 
-    onToolbar(tool) {
-        if (tool === 'turn') {
-            this.orientationIndex++;
-            this.ghost = null;
-            this.render();
-        } else if (tool === 'build' && this.ghost) {
-            this.current.build(this.ghost.x, this.ghost.y, this.placing().orientation);
+    onMenu(tool) {
+        const placing = this.placing();
+        if (!placing?.ghost) return;
+        const turns = this.orientation % 4;
+        const mirrored = this.orientation - turns;
+        switch (tool) {
+            case 'ok':
+                if (placing.ghost.legal) this.current.build(placing.ghost.x, placing.ghost.y, this.orientation);
+                return;
+            case 'cancel':
+                this.ghost = null;
+                break;
+            case 'cw':
+                this.orientation = mirrored + (turns + 1) % 4;
+                break;
+            case 'ccw':
+                this.orientation = mirrored + (turns + 3) % 4;
+                break;
+            case 'flip':
+                // mirrors what is visible: the rotation is reversed
+                this.orientation = (mirrored ? 0 : 4) + (4 - turns) % 4;
+                break;
+            default:
+                return;
         }
+        if (this.ghost) this.ghost = this.anchor(placing.def, this.ghost.cx, this.ghost.cy);
+        this.render();
+    }
+
+    /** round buttons around the tile being placed */
+    renderMenu(ghost) {
+        const menu = document.getElementById('gw_menu');
+        if (!ghost) {
+            menu.innerHTML = '';
+            return;
+        }
+        const button = (tool, symbol, label, disabled = false) =>
+            `<button type="button" class="gw_tool gw_tool_${tool}" data-tool="${tool}" title="${label}" aria-label="${label}"${disabled ? ' disabled' : ''}>${symbol}</button>`;
+        // 26px cells with 1px gap and border
+        menu.innerHTML = `<div class="gw_place_tool" style="left:${1 + ghost.x * 27}px;top:${1 + ghost.y * 27}px;width:${ghost.width * 27 - 1}px;height:${ghost.height * 27 - 1}px">
+            ${button('ccw', '↺', _('Rotate counterclockwise'))}
+            ${button('flip', '⇋', _('Flip'))}
+            ${button('cw', '↻', _('Rotate clockwise'))}
+            ${button('cancel', '✕', _('Cancel'))}
+            ${button('ok', '✓', _('Build'), !ghost.legal)}
+        </div>`;
     }
 
     // --- drawing ---
@@ -288,13 +365,14 @@ export class Game {
             <span>${_(NAMES[card.cardKey])}</span>${this.shapeHtml(card.cardKey)}</div>`;
         const zones = [['draft', _('Draft')], ['pick', _('Chosen')], ['offer', view.round ? _('New orders') : _('Your Kontor')], ['hand', _('Hand')]];
         document.getElementById('gw_cards').innerHTML = !this.private ? '' : zones
-            .filter(([zone]) => this.private[zone].length)
+            // the draft stack only matters while drafting
+            .filter(([zone]) => this.private[zone].length && (this.current instanceof Draft || !['draft', 'pick'].includes(zone)))
             .map(([zone, label]) => `<div class="gw_zone"><h4>${label}</h4>${this.private[zone].map(c => cardHtml(c, zone)).join('')}</div>`)
             .join('');
 
         const placing = this.placing();
         const legalCells = new Set(placing ? placing.spots.flatMap(s => s.cells) : []);
-        const ghost = new Set(this.ghost && placing ? this.ghost.cells : []);
+        const ghost = new Set(placing?.ghost?.cells ?? []);
         const built = {};
         for (const building of view.buildings) {
             building.cells.forEach(([x, y], i) => built[`${x},${y}`] = { building, marker: i === 0 });
@@ -307,15 +385,13 @@ export class Game {
             const classes = ['gw_cell', 'gw_t_' + { '.': 'steppe', F: 'forest', R: 'river', M: 'mountain', G: 'gold', S: 'silver' }[terrain]];
             if (entry) classes.push('gw_built', 'gw_type_' + entry.building.type);
             if (legalCells.has(key)) classes.push('gw_legal');
-            if (ghost.has(key)) classes.push('gw_ghost');
+            if (ghost.has(key)) classes.push(placing.ghost.legal ? 'gw_ghost' : 'gw_ghost_bad');
             const marker = entry?.marker ? `<i style="background:${colors[entry.building.owner]}"></i>` : '';
             const title = entry ? ` title="${_(NAMES[entry.building.key])}"` : '';
             return `<div class="${classes.join(' ')}" data-x="${x}" data-y="${y}"${title}>${marker}</div>`;
         }).join('')).join('');
 
-        document.getElementById('gw_toolbar').innerHTML = !placing ? '' : `
-            <button type="button" data-tool="turn">${_('Rotate / flip')}</button>
-            <button type="button" data-tool="build"${this.ghost ? '' : ' disabled'}>${_('Build')}</button>`;
+        this.renderMenu(placing?.ghost);
 
         document.getElementById('gw_played').innerHTML = Object.entries(view.players).map(([id, p]) => `
             <div class="gw_zone"><h4>${this.bga.players.getFormattedPlayerName(Number(id))}</h4>
@@ -347,6 +423,7 @@ export class Game {
     async notif_publicView(args) {
         this.public = args.view;
         this.ghost = null;
+        this.orientation = null;
         this.render();
     }
 

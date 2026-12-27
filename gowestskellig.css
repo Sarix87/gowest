@@ -19,8 +19,23 @@
 .gw_type_mine { background: #8b8f94; color: #fff; }
 .gw_type_order { background: #d9c7a8; color: #222; }
 
-#gw_toolbar { display: flex; gap: 8px; margin: 6px 0; min-height: 28px; }
+/* room for the placement buttons around tiles at the edge */
 #gw_map_scroll { overflow: auto; max-width: 100%; }
+#gw_map_area { position: relative; width: max-content; margin: 34px; }
+#gw_menu { position: absolute; inset: 0; pointer-events: none; }
+.gw_place_tool { position: absolute; }
+.gw_tool {
+    position: absolute; width: 30px; height: 30px; padding: 0; border-radius: 50%;
+    border: 1px solid #333; background: #ddd; color: #222; font-size: 18px; line-height: 1;
+    cursor: pointer; pointer-events: auto; box-shadow: 0 1px 4px rgba(0, 0, 0, .5);
+}
+.gw_tool:hover { background: gold; }
+.gw_tool:disabled { background: #999; color: #555; cursor: default; }
+.gw_tool_ccw { right: 100%; bottom: 100%; }
+.gw_tool_cw { left: 100%; bottom: 100%; }
+.gw_tool_flip { left: calc(50% - 15px); bottom: calc(100% + 4px); }
+.gw_tool_cancel { right: 100%; top: 100%; }
+.gw_tool_ok { left: 100%; top: 100%; }
 #gw_map { --gw-cell: 26px; display: grid; gap: 1px; width: max-content; background: #6b5a41; border: 1px solid #6b5a41; }
 .gw_cell { width: var(--gw-cell); height: var(--gw-cell); position: relative; box-sizing: border-box; }
 .gw_t_steppe { background: #ead9ad; }
@@ -39,3 +54,4 @@
 .gw_cell i { position: absolute; inset: 6px; border-radius: 2px; border: 1px solid #fff; }
 .gw_cell.gw_legal { cursor: pointer; box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .85); }
 .gw_cell.gw_ghost { background: #333; }
+.gw_cell.gw_ghost_bad { background: rgba(190, 20, 20, .75); }
