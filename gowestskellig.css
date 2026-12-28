@@ -58,7 +58,7 @@
 /* the placement buttons may stick out of the map */
 #gw_map_scroll { flex: 0 0 auto; }
 #gw_map_area { position: relative; width: max-content; margin: 20px; z-index: 1; }
-#gw_menu { position: absolute; inset: 0; pointer-events: none; }
+#gw_menu { position: absolute; inset: 0; z-index: 3; pointer-events: none; }
 .gw_place_tool { position: absolute; }
 .gw_tool {
     position: absolute; width: 40px; height: 40px; padding: 0; border-radius: 50%;
