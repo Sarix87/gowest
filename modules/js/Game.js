@@ -313,7 +313,10 @@ export class Game {
             const cells = cellsAt(x, y);
             ghost = { x, y, width, height, cells, grip: cells[grip], legal: positions.includes(y * size + x) };
         }
-        return { targets, ghost };
+        // every field the card can cover in any rotation or flip
+        const buildable = new Set(Object.entries(legal).flatMap(([orientation, list]) =>
+            list.flatMap(p => def.shapes[orientation].map(([dx, dy]) => `${p % size + dx},${Math.floor(p / size) + dy}`))));
+        return { targets, ghost, buildable };
     }
 
     /** the cell of a shape closest to its middle; the same cell in every orientation */
@@ -467,6 +470,8 @@ export class Game {
             const classes = ['gw_cell', 'gw_t_' + { '.': 'steppe', F: 'forest', R: 'river', M: 'mountain', G: 'gold', S: 'silver' }[terrain]];
             if (entry) classes.push('gw_built', 'gw_type_' + entry.building.type);
             if (legalCells.has(key)) classes.push('gw_legal');
+            // buildings stay bright; the placed tile as well
+            if (placing && !entry && !ghost.has(key) && !placing.buildable.has(key)) classes.push('gw_blocked');
             if (ghost.has(key)) classes.push(placing.ghost.legal ? 'gw_ghost' : 'gw_ghost_bad');
             if (placing?.ghost?.grip === key) classes.push('gw_grip');
             if (river.has(key) || ghostRiver.has(key)) classes.push('gw_canal');

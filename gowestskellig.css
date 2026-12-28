@@ -82,6 +82,8 @@
 .gw_t_gold { background: radial-gradient(circle, #e0a800 30%, #c9c9c9 32%); }
 .gw_t_silver { background: radial-gradient(circle, #555 30%, #c9c9c9 32%); }
 .gw_cell.gw_built { box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .45); }
+/* fields the selected card cannot cover in any position */
+.gw_cell.gw_blocked { filter: brightness(.5) saturate(.6); }
 /* canal fields count as river */
 .gw_cell.gw_canal { box-shadow: inset 0 0 0 3px #4ba3d6; }
 .gw_cell.gw_type_city { background: #4a86c5; }
