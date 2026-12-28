@@ -141,3 +141,12 @@
 html[data-theme="dark"] .gw_card.gw_selected { border-color: gold; box-shadow: 0 0 6px 2px gold; }
 html[data-theme="dark"] #gw_board .gw_tool { border-color: #fff; }
 html[data-theme="dark"] .gw_tooltip { color: #eee; }
+
+/* final overview */
+#gw_final:not(:empty) { overflow-x: auto; margin: 0 auto 12px; max-width: 900px; }
+.gw_final { margin: 0 auto; border-collapse: collapse; background: rgba(255, 255, 255, .85); color: #222; font-size: 14px; }
+.gw_final caption { font-weight: bold; font-size: 16px; padding: 4px; }
+.gw_final th, .gw_final td { border: 1px solid rgba(0, 0, 0, .25); padding: 4px 8px; text-align: center; vertical-align: top; }
+.gw_final tbody th { text-align: left; }
+.gw_final_sum td, .gw_final_sum th { font-weight: bold; }
+.gw_final_total td, .gw_final_total th { font-weight: bold; font-size: 16px; border-top: 2px solid #222; }

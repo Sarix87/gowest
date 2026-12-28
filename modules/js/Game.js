@@ -200,6 +200,7 @@ export class Game {
                     <button type="button" data-jump="gw_played">${_('Buildings')}</button>
                 </div>
             </div>
+            <div id="gw_final"></div>
             <div id="gw_layout">
                 <div id="gw_board">
                     <div id="gw_map_scroll"><div id="gw_map_area"><div id="gw_map"></div><div id="gw_menu"></div></div></div>
@@ -439,6 +440,8 @@ export class Game {
         this.tooltipIds.forEach(id => this.bga.gameui.removeTooltip(id));
         document.getElementById('gw_info').textContent = view.round ? _('Round') + ' ' + view.round + ' / 4' : _('Setup');
 
+        this.renderFinal();
+
         const placing = this.placing();
         const cardHtml = (card, zone) => `<div class="gw_card gw_type_${gamedatas.defs[card.cardKey].type}${this.selected.has(card.id) || zone === 'pick' ? ' gw_selected' : ''}" id="gw_card_${card.id}" data-card="${card.id}" data-zone="${zone}" data-key="${card.cardKey}">
             ${this.titleHtml(card.cardKey)}${this.shapeHtml(card.cardKey, this.selected.has(card.id) && zone === 'hand' ? this.orientation ?? 0 : 0)}</div>`;
@@ -503,6 +506,31 @@ export class Game {
             document.getElementById('gw_panel_' + id).innerHTML =
                 `${this.markHtml(id)} ${_('Track')}: ${p.track < 0 ? 0 : (p.track + 1) % 10}${money === null || money === undefined ? '' : ` · ${money} $`}<br>${_('Cards')}: ${p.hand}${Number(id) === view.startPlayer ? ' ★' : ''}`;
         }
+    }
+
+    /** end of the game: where everybody's money comes from */
+    renderFinal() {
+        const final = this.public.final;
+        const node = document.getElementById('gw_final');
+        if (!final) {
+            node.innerHTML = '';
+            return;
+        }
+        const ids = Object.keys(final);
+        const row = (label, cell, kind = '') => `<tr class="${kind}"><th scope="row">${label}</th>${ids.map(id => `<td>${cell(final[id])}</td>`).join('')}</tr>`;
+        const orders = p => p.orders.map(o =>
+            `<div>${_(this.gamedatas.defs[o.key].name)}: ${o.amount === null ? _('not scored') : o.amount + ' $'}</div>`).join('') || '–';
+        node.innerHTML = `<table class="gw_final">
+            <caption>${_('Final scoring')}</caption>
+            <thead><tr><td></td>${ids.map(id => `<th scope="col">${this.markHtml(id)} ${this.bga.players.getFormattedPlayerName(Number(id))}</th>`).join('')}</tr></thead>
+            <tbody>
+                ${row(_('Order cards'), orders)}
+                ${row(_('Sum of order cards'), p => p.orders.reduce((sum, o) => sum + (o.amount ?? 0), 0) + ' $', 'gw_final_sum')}
+                ${row(_('$10 markers'), p => `${p.tens} × 10 $ = ${p.tens * 10} $`)}
+                ${row(_('Money track'), p => p.track + ' $')}
+                ${row(_('Total'), p => p.total + ' $', 'gw_final_total')}
+            </tbody>
+        </table>`;
     }
 
     /** arrow buttons for the placed tile, and why it cannot be built there */

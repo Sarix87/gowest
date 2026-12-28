@@ -95,6 +95,10 @@ function play(int $players, int $seed, int $scoreOption): array
     ensure($built === count($game->board()->buildings()), 'statistic buildings_built');
     $money = $game->bga->globals->get('money');
     ensure($game->bga->playerScore->data == $money, 'scores revealed at the end');
+    foreach ($game->publicView()['final'] as $id => $p) {
+        $orders = array_sum(array_column($p['orders'], 'amount'));
+        ensure($p['total'] === $money[$id] && 10 * $p['tens'] + $p['track'] + $orders === $money[$id], 'final overview does not add up');
+    }
     if ($scoreOption === Game::SCORES_HIDDEN) {
         foreach ($game->bga->notify->log as [$to, $type, $msg, $args]) {
             // order cards are counted openly at the end of the game

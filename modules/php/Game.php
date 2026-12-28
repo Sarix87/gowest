@@ -413,6 +413,11 @@ class Game extends \Bga\GameFramework\Table
     {
         $board = $this->board();
         $money = $this->bga->globals->get('money');
+        // for the final overview: what was collected during the game, then the order cards one by one
+        $final = [];
+        foreach ($money as $playerId => $before) {
+            $final[$playerId] = ['tens' => intdiv($before, 10), 'track' => $before % 10, 'orders' => [], 'total' => $before];
+        }
         foreach ($board->buildings() as $building) {
             if ($building->type !== Building::ORDER) {
                 continue;
@@ -424,6 +429,8 @@ class Game extends \Bga\GameFramework\Table
                 'card_name' => $this->cardName($building->card),
                 'i18n' => ['card_name'],
             ];
+            $final[$building->owner]['orders'][] = ['key' => $building->card, 'amount' => $amount];
+            $final[$building->owner]['total'] += $amount ?? 0;
             if ($amount === null) {
                 $this->bga->notify->all('log', clienttranslate('${card_name} of ${player_name} is not scored yet'), $args);
                 continue;
@@ -433,6 +440,7 @@ class Game extends \Bga\GameFramework\Table
             $this->bga->notify->all('log', clienttranslate('${player_name} earns ${amount} $ with ${card_name}'), $args + ['amount' => $amount]);
         }
         $this->bga->globals->set('money', $money);
+        $this->bga->globals->set('final', $final);
     }
 
     /** Writes the final scores (reveals hidden ones). */
@@ -499,6 +507,8 @@ class Game extends \Bga\GameFramework\Table
                 'river' => $this->toBuilding($r)->riverCells,
             ], $this->buildingRows()),
             'players' => $players,
+            // only set once the game is over, then public for everybody
+            'final' => $this->bga->globals->get('final'),
         ];
     }
 
