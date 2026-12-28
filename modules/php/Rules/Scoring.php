@@ -30,6 +30,9 @@ final class Scoring
      */
     public static function card(Board $board, CardDef $card, Building $building): int
     {
+        if ($card->type === Building::ORDER) {
+            return 0;
+        }
         $rule = $card->scoring;
         switch ($rule['kind'] ?? null) {
             case null:

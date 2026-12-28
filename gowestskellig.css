@@ -45,6 +45,7 @@
 .gw_shape b { width: 10px; height: 10px; }
 .gw_shape b.gw_on { background: #222; }
 .gw_shape b.gw_grip { background: radial-gradient(circle, #fff 35%, #222 40%); }
+.gw_shape b.gw_water { box-shadow: inset 0 0 0 3px #4ba3d6; }
 
 .gw_type_city { background: #4a86c5; color: #fff; }
 .gw_type_farm { background: #e8c547; color: #222; }
@@ -81,6 +82,8 @@
 .gw_t_gold { background: radial-gradient(circle, #e0a800 30%, #c9c9c9 32%); }
 .gw_t_silver { background: radial-gradient(circle, #555 30%, #c9c9c9 32%); }
 .gw_cell.gw_built { box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .45); }
+/* canal fields count as river */
+.gw_cell.gw_canal { box-shadow: inset 0 0 0 3px #4ba3d6; }
 .gw_cell.gw_type_city { background: #4a86c5; }
 .gw_cell.gw_type_farm { background: #e8c547; }
 .gw_cell.gw_type_production { background: #c0493b; }

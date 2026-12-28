@@ -26,8 +26,9 @@ class EndScore extends GameState
 
     public function onEnteringState()
     {
-        // order cards are scored in a later stage (card data missing)
+        $this->game->scoreOrders();
         $this->game->revealScores();
+        $this->game->sync();
         return 99;
     }
 }

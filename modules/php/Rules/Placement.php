@@ -49,7 +49,8 @@ final class Placement
         for ($orientation = 0; $orientation < Shape::ORIENTATIONS; $orientation++) {
             $signature = [];
             foreach (Shape::orient($card->shape, $orientation) as $i => [$x, $y]) {
-                $signature[] = "$x,$y," . ($card->cellTerrain[$i] ?? $card->terrain);
+                $signature[] = "$x,$y," . ($card->cellTerrain[$i] ?? $card->terrain)
+                    . (in_array($i, $card->riverCells, true) ? ',river' : '');
             }
             sort($signature);
             $result[] = $first[implode(';', $signature)] ??= $orientation;
@@ -119,10 +120,8 @@ final class Placement
                 }
             }
         }
-        foreach ($card->needsType as $type) {
-            if (!self::touchesAny($cells, array_filter($board->buildings(), fn (Building $b) => $b->type === $type))) {
-                return self::NEEDS_TYPE;
-            }
+        if (($card->needsType || $card->requires) && !self::meetsRequirements($board, $card, $playerId, $cells)) {
+            return self::NEEDS_TYPE;
         }
         if ($card->keepDistance !== null) {
             foreach ($board->buildings() as $other) {
@@ -132,6 +131,37 @@ final class Placement
             }
         }
         return self::OK;
+    }
+
+    /** Conditions of the order cards on the surroundings. */
+    private static function meetsRequirements(Board $board, CardDef $card, int $playerId, array $cells): bool
+    {
+        $adjacent = array_filter($board->buildings(), fn (Building $b) => Geometry::touches($cells, $b->cells));
+        $types = array_count_values(array_map(fn (Building $b) => $b->type, $adjacent));
+        foreach ($card->needsType as $type => $minimum) {
+            if (($types[$type] ?? 0) < $minimum) {
+                return false;
+            }
+        }
+        $requires = $card->requires;
+        if (count($adjacent) < ($requires['buildings'] ?? 0) || count($types) < ($requires['types'] ?? 0)
+            || count(array_filter($adjacent, fn (Building $b) => !$board->isOwn($playerId, $b))) < ($requires['opponents'] ?? 0)) {
+            return false;
+        }
+        if (isset($requires['cityArea'])) {
+            $city = fn (Building $b) => $b->type === Building::CITY;
+            $large = array_filter($adjacent, fn (Building $b) => $city($b) && count($board->area($b, $city)) >= $requires['cityArea']);
+            if (!$large) {
+                return false;
+            }
+        }
+        if (isset($requires['edge'])) {
+            $last = $board->map->size - 1;
+            if (!array_filter($cells, fn (array $c) => $c[0] === 0 || $c[1] === 0 || $c[0] === $last || $c[1] === $last)) {
+                return false;
+            }
+        }
+        return !isset($requires['surrounded']) || OrderScoring::isSurrounded($board, $cells);
     }
 
     /** @param array<Building> $buildings */

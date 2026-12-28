@@ -4,7 +4,7 @@
 
 declare(strict_types=1);
 
-use Bga\Games\GoWestSkellig\Rules\{Board, Building, CardDef, FarmSets, GameMap, Geometry, Placement, GameData, Scoring, Shape};
+use Bga\Games\GoWestSkellig\Rules\{OrderScoring, Board, Building, CardDef, FarmSets, GameMap, Geometry, Placement, GameData, Scoring, Shape};
 
 spl_autoload_register(function (string $class): void {
     require __DIR__ . '/../modules/php/' . str_replace(['Bga\\Games\\GoWestSkellig\\', '\\'], ['', '/'], $class) . '.php';
@@ -205,11 +205,87 @@ foreach ([20, 21, 23, 25] as $size) {
     $map = GameData::map($size);
     check("map size $size", $size, $map->size);
     foreach ($cards as $key => $card) {
-        if (Placement::legalPositions(new Board($map), $card, 1) === []) {
+        // order cards need neighbours
+        if ($card->type !== Building::ORDER && Placement::legalPositions(new Board($map), $card, 1) === []) {
             check("$key fits on the empty map $size", true, false);
         }
     }
 }
+
+// --- order cards ---
+check('24 order cards', 24, array_sum(GameData::orderDeck()));
+function order(string $key, array $cells, int $owner = 1): Building
+{
+    $river = array_map(fn (int $i) => $cells[$i], GameData::cards()[$key]->riverCells);
+    return new Building($owner, Building::ORDER, $key, $cells, $river);
+}
+function orderMoney(string $key, array $others, array $cells = [[10, 10], [10, 11]], array $special = []): ?int
+{
+    $order = order($key, $cells);
+    return OrderScoring::score(new Board(map($special), [...$others, $order]), GameData::cards()[$key], $order);
+}
+function row(string $type, int $y, int $from, int $n, int $owner = 1, string $card = ''): array
+{
+    return array_map(fn (int $i) => building($type, rect($from + $i, $y), $owner, $card), range(0, $n - 1));
+}
+$C = Building::CITY;
+$F = Building::FARM;
+$M = Building::MINE;
+$P = Building::PRODUCTION;
+$L = Building::LUMBER;
+
+check('water mill: largest own farm area', 9, orderMoney('water_mill', [...row($F, 0, 0, 3), ...row($F, 0, 3, 2, 2), ...row($F, 5, 0, 2)]));
+check('barbed wire: own farms at foreign farms', 3, orderMoney('barbed_wire', [...row($F, 0, 0, 3), ...row($F, 1, 0, 1, 2), ...row($C, 1, 2, 1, 2)]));
+check('canals: own farms at river, canal included', 4, orderMoney('canals', [...row($F, 0, 0, 1), ...row($F, 4, 2, 1)], rect(3, 3, 1, 4), ['R' => [[0, 1]]]));
+check('built-over river does not count', 0, orderMoney('canals', [...row($F, 0, 0, 1), building(Building::ORDER, rect(0, 1), 2)], rect(10, 6, 1, 4), special: ['R' => [[0, 1]]]));
+check('trading post: symbols owned twice', 5, orderMoney('trading_post', [
+    ...row($F, 0, 0, 2, 1, 'hunter'), ...row($F, 2, 0, 1, 1, 'ranch'), ...row($F, 4, 0, 2, 2, 'ranch'),
+]));
+check('bridge: own areas with forestry', 6, orderMoney('bridge', [...row($L, 0, 0, 2), building($C, rect(2, 0)), ...row($L, 5, 0, 1), ...row($C, 8, 0, 1)]));
+check('construction company: per two buildings', 3, orderMoney('construction_company', [...row($L, 0, 0, 1), ...row($C, 0, 1, 1, 2), ...row($C, 1, 0, 1), ...row($F, 2, 0, 1)]));
+check('sawmill stays open', null, orderMoney('sawmill', []));
+check('military fort stays open', null, orderMoney('military_fort', []));
+check('oil fields', 4, orderMoney('oil_fields', [...row($P, 0, 0, 2), ...row($C, 1, 0, 1, 2)]));
+check('doctor: the better of two largest areas', 3, orderMoney('doctor', [
+    ...row($C, 0, 0, 2), ...row($C, 5, 0, 2), ...row($F, 1, 0, 1, 2), ...row($F, 6, 0, 2, 2),
+]));
+check('harbor: per two town buildings at river', 5, orderMoney('harbor', row($C, 0, 0, 3), special: ['R' => rect(0, 1, 3)]));
+check('town center: different names', 6, orderMoney('town_center', [...row($C, 0, 0, 2, 1, 'bank'), ...row($C, 2, 0, 1, 1, 'church'), ...row($C, 4, 0, 1, 2, 'saloon')]));
+check('capitol: per two in the largest town area', 10, orderMoney('capitol', [...row($C, 0, 0, 5), ...row($C, 5, 0, 1)]));
+check('mine cart: own mines at own mines', 6, orderMoney('mine_cart', [...row($M, 0, 0, 2), ...row($M, 5, 0, 1), ...row($M, 5, 1, 1, 2)]));
+check('dynamite: own mine areas', 6, orderMoney('dynamite', [...row($M, 0, 0, 2), ...row($M, 5, 0, 1)]));
+check('steamboat: per two buildings at river', 3, orderMoney('steamboat', row($F, 0, 0, 3), special: ['R' => rect(0, 1, 3)]));
+check('telegraph: two equal largest areas', 8, orderMoney('telegraph', [...row($C, 0, 0, 4), ...row($C, 3, 0, 4)]));
+check('telegraph: only one area', 0, orderMoney('telegraph', [], rect(0, 0, 5)));
+// a building at (5,5) with all four edges built on, and one in the corner that borders buildings on the map only
+$ring = [building($F, rect(5, 4), 2), building($F, rect(5, 6), 2), building($F, rect(4, 5), 2), building($F, rect(6, 5), 2)];
+check('movie theater: edges only, diagonals not needed', 3, orderMoney('movie_theater', [building($C, rect(5, 5)), ...$ring]));
+check('movie theater: a building at the map edge never counts', 0, orderMoney('movie_theater', [...row($C, 0, 0, 1), ...row($F, 0, 1, 1, 2), ...row($F, 1, 0, 1, 2)]));
+check('postal service: areas of 3+', 4, orderMoney('postal_service', [...row($C, 0, 0, 3), ...row($C, 3, 0, 2)]));
+check('airfield: different productions', 3, orderMoney('airfield', row($P, 0, 0, 2, 1, 'silos_ell')));
+check('railroad counts itself', 3, orderMoney('railroad', row($C, 9, 10, 2), rect(10, 10, 1, 2)));
+check('newspaper counts itself at own building', 3, orderMoney('newspaper', row($C, 9, 10, 1)));
+check('newspaper alone', 0, orderMoney('newspaper', row($C, 0, 0, 1)));
+check('bandit camp', 1, orderMoney('bandit_camp', [...row($C, 0, 0, 3), ...row($C, 1, 0, 1, 2)]));
+check('power plant: productions in the largest area', 6, orderMoney('power_plant', [...row($P, 0, 0, 2), ...row($C, 0, 2, 1), ...row($P, 5, 0, 1)]));
+
+// placement conditions
+$steppe = fn (array $buildings, array $special = []) => new Board(map($special), $buildings);
+$mill = $steppe([...row($F, 0, 0, 1), ...row($F, 2, 1, 1, 2)]);
+check('water mill needs forestry too', Placement::NEEDS_TYPE, Placement::check($mill, $cards['water_mill'], 1, 0, 1, 0));
+$mill->add(building($L, rect(1, 1)));
+check('water mill placed', Placement::OK, Placement::check($mill, $cards['water_mill'], 1, 0, 1, 0));
+$town = $steppe(row($C, 0, 0, 4));
+check('capitol: area of 4 is too small', Placement::NEEDS_TYPE, Placement::check($town, $cards['capitol'], 1, 0, 1, 0));
+$town->add(building($C, rect(4, 0), 2));
+check('capitol: area of 5', Placement::OK, Placement::check($town, $cards['capitol'], 1, 0, 1, 0));
+check('railroad needs the edge', Placement::NEEDS_TYPE, Placement::check($steppe(row($C, 2, 1, 3)), $cards['railroad'], 1, 1, 1, 1));
+check('railroad at the edge', Placement::OK, Placement::check($steppe(row($C, 1, 1, 3)), $cards['railroad'], 1, 1, 0, 1));
+$frame = [building($C, rect(5, 4)), building($C, rect(5, 7)), building($C, rect(4, 5, 1, 2)), building($C, rect(6, 5, 1, 2))];
+check('movie theater surrounded', Placement::OK, Placement::check($steppe($frame), $cards['movie_theater'], 1, 5, 5, 0));
+check('movie theater at the map edge', Placement::NEEDS_TYPE, Placement::check($steppe([building($C, rect(1, 0, 1, 2)), building($C, rect(0, 2))]), $cards['movie_theater'], 1, 0, 0, 0));
+check('movie theater with a gap', Placement::NEEDS_TYPE, Placement::check($steppe(row($C, 0, 1, 1)), $cards['movie_theater'], 1, 0, 0, 0));
+check('canal ends differ: 4 orientations', 4, count(array_unique(Placement::canonicalOrientations($cards['canals']))));
 
 echo "$count checks, $failed failed" . PHP_EOL;
 exit($failed ? 1 : 0);

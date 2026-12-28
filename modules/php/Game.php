@@ -21,6 +21,7 @@ use Bga\Games\GoWestSkellig\Rules\FarmSets;
 use Bga\Games\GoWestSkellig\Rules\GameMap;
 use Bga\Games\GoWestSkellig\Rules\Placement;
 use Bga\Games\GoWestSkellig\Rules\GameData;
+use Bga\Games\GoWestSkellig\Rules\OrderScoring;
 use Bga\Games\GoWestSkellig\Rules\Scoring;
 use Bga\Games\GoWestSkellig\Rules\Shape;
 use Bga\Games\GoWestSkellig\States\StartDiscard;
@@ -126,7 +127,7 @@ class Game extends \Bga\GameFramework\Table
 
         $this->bga->globals->set('savepoint', false);
         $this->bga->playerStats->init(
-            ['buildings_built', 'money_from_cards', 'money_from_bonus', 'money_from_farms', 'cards_swapped', 'cards_discarded'],
+            ['buildings_built', 'money_from_cards', 'money_from_bonus', 'money_from_farms', 'money_from_orders', 'cards_swapped', 'cards_discarded'],
             0,
         );
 
@@ -153,6 +154,9 @@ class Game extends \Bga\GameFramework\Table
                 'needsTerrain' => $d->needsTerrain,
                 'forbidsTerrain' => $d->forbidsTerrain,
                 'needsType' => $d->needsType,
+                'requires' => $d->requires,
+                'cellTerrain' => $d->cellTerrain,
+                'riverCells' => $d->riverCells,
                 'keepDistance' => $d->keepDistance,
                 'scoring' => $d->scoring,
                 'type' => $d->type,
@@ -246,7 +250,30 @@ class Game extends \Bga\GameFramework\Table
             'Silver mine' => clienttranslate('Silver mine'),
             'Gold panner' => clienttranslate('Gold panner'),
             'Trading office' => clienttranslate('Trading office'),
-            'Order (placeholder)' => clienttranslate('Order (placeholder)'),
+            'Water mill' => clienttranslate('Water mill'),
+            'Barbed wire' => clienttranslate('Barbed wire'),
+            'Canals' => clienttranslate('Canals'),
+            'Trading post' => clienttranslate('Trading post'),
+            'Bridge' => clienttranslate('Bridge'),
+            'Construction company' => clienttranslate('Construction company'),
+            'Sawmill' => clienttranslate('Sawmill'),
+            'Oil fields' => clienttranslate('Oil fields'),
+            'Doctor' => clienttranslate('Doctor'),
+            'Harbor' => clienttranslate('Harbor'),
+            'Town center' => clienttranslate('Town center'),
+            'Capitol' => clienttranslate('Capitol'),
+            'Mine cart railway' => clienttranslate('Mine cart railway'),
+            'Dynamite factory' => clienttranslate('Dynamite factory'),
+            'Military fort' => clienttranslate('Military fort'),
+            'Steamboat' => clienttranslate('Steamboat'),
+            'Telegraph' => clienttranslate('Telegraph'),
+            'Movie theater' => clienttranslate('Movie theater'),
+            'Postal service' => clienttranslate('Postal service'),
+            'Airfield' => clienttranslate('Airfield'),
+            'Railroad' => clienttranslate('Railroad'),
+            'Newspaper' => clienttranslate('Newspaper'),
+            'Bandit camp' => clienttranslate('Bandit camp'),
+            'Power plant' => clienttranslate('Power plant'),
         ];
     }
 
@@ -254,7 +281,8 @@ class Game extends \Bga\GameFramework\Table
     {
         $def = $this->def($row['card_key']);
         $cells = Placement::cells($def, (int) $row['x'], (int) $row['y'], (int) $row['orientation']);
-        return new Building((int) $row['player_id'], $def->type, $def->key, $cells);
+        $river = array_map(fn (int $i) => $cells[$i], $def->riverCells);
+        return new Building((int) $row['player_id'], $def->type, $def->key, $cells, $river);
     }
 
     private function buildingRows(): array
@@ -380,6 +408,33 @@ class Game extends \Bga\GameFramework\Table
         }
     }
 
+    /** Pays the order cards at the end of the game, on the final map. */
+    public function scoreOrders(): void
+    {
+        $board = $this->board();
+        $money = $this->bga->globals->get('money');
+        foreach ($board->buildings() as $building) {
+            if ($building->type !== Building::ORDER) {
+                continue;
+            }
+            $amount = OrderScoring::score($board, $this->def($building->card), $building);
+            $args = [
+                'player_id' => $building->owner,
+                'player_name' => $this->getPlayerNameById($building->owner),
+                'card_name' => $this->cardName($building->card),
+                'i18n' => ['card_name'],
+            ];
+            if ($amount === null) {
+                $this->bga->notify->all('log', clienttranslate('${card_name} of ${player_name} is not scored yet'), $args);
+                continue;
+            }
+            $money[$building->owner] += $amount;
+            $this->bga->playerStats->inc('money_from_orders', $amount, $building->owner);
+            $this->bga->notify->all('log', clienttranslate('${player_name} earns ${amount} $ with ${card_name}'), $args + ['amount' => $amount]);
+        }
+        $this->bga->globals->set('money', $money);
+    }
+
     /** Writes the final scores (reveals hidden ones). */
     public function revealScores(): void
     {
@@ -441,6 +496,7 @@ class Game extends \Bga\GameFramework\Table
                 'type' => $this->def($r['card_key'])->type,
                 'key' => $r['card_key'],
                 'cells' => $this->toBuilding($r)->cells,
+                'river' => $this->toBuilding($r)->riverCells,
             ], $this->buildingRows()),
             'players' => $players,
         ];

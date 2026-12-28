@@ -5,6 +5,7 @@
     "money_from_cards": { "id": 11, "name": "Dollars from card conditions", "type": "int" },
     "money_from_bonus": { "id": 12, "name": "Dollars from build bonus", "type": "int" },
     "money_from_farms": { "id": 13, "name": "Dollars from farm sets", "type": "int" },
+    "money_from_orders": { "id": 16, "name": "Dollars from order cards", "type": "int" },
     "cards_swapped": { "id": 14, "name": "Cards swapped", "type": "int" },
     "cards_discarded": { "id": 15, "name": "Cards discarded without building", "type": "int" }
   }

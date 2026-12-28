@@ -97,7 +97,8 @@ function play(int $players, int $seed, int $scoreOption): array
     ensure($game->bga->playerScore->data == $money, 'scores revealed at the end');
     if ($scoreOption === Game::SCORES_HIDDEN) {
         foreach ($game->bga->notify->log as [$to, $type, $msg, $args]) {
-            ensure($to !== null || !str_contains($msg, ' earn'), 'hidden amounts must not be public');
+            // order cards are counted openly at the end of the game
+            ensure($to !== null || !str_contains($msg, ' earn') || str_contains($msg, ' with ${card_name}'), 'hidden amounts must not be public');
             if ($type === 'publicView') {
                 foreach ($args['view']['players'] as $p) {
                     ensure($p['money'] === null && $p['track'] < 20, 'hidden totals must not be public');
@@ -105,13 +106,14 @@ function play(int $players, int $seed, int $scoreOption): array
             }
         }
     }
-    return ['buildings' => count($game->board()->buildings()), 'money' => array_values($money)];
+    $orders = count(array_filter($game->board()->buildings(), fn ($b) => $b->type === 'order'));
+    return ['buildings' => count($game->board()->buildings()), 'money' => array_values($money), 'orders' => $orders];
 }
 
 $games = (int) ($argv[1] ?? 3);
 foreach ([2, 3, 4] as $players) {
     for ($seed = 1; $seed <= $games; $seed++) {
         $result = play($players, $seed, 1 + $seed % 2);
-        echo "$players players, seed $seed: {$result['buildings']} buildings, money " . implode('/', $result['money']) . PHP_EOL;
+        echo "$players players, seed $seed: {$result['buildings']} buildings, money " . implode('/', $result['money']) . ", order cards {$result['orders']}" . PHP_EOL;
     }
 }

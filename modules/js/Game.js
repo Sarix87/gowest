@@ -6,7 +6,7 @@
  */
 
 /**
- * Go West (Skellig Games) - client. Card graphics are still missing; order cards are a placeholder.
+ * Go West (Skellig Games) - client. Card graphics are still missing; order cards are shown as text.
  */
 
 // placeholders until the real card graphics exist
@@ -273,6 +273,12 @@ export class Game {
 
     // --- placement ---
 
+    /** key of the card being placed */
+    placingKey() {
+        return this.current.args.cards ? this.current.args.cards[0].cardKey
+            : this.private.hand.find(c => this.selected.has(c.id))?.cardKey;
+    }
+
     /** the card being placed: its orientation, ghost cells and legal positions */
     placing() {
         if (!this.active || !this.current) return null;
@@ -446,6 +452,9 @@ export class Game {
 
         const legalCells = new Set(placing?.targets ?? []);
         const ghost = new Set(placing?.ghost?.cells ?? []);
+        // canal fields that will count as river
+        const ghostRiver = new Set(placing?.ghost ? this.gamedatas.defs[this.placingKey()].riverCells.map(i => placing.ghost.cells[i]) : []);
+        const river = new Set(view.buildings.flatMap(b => b.river.map(([x, y]) => `${x},${y}`)));
         const built = {};
         for (const building of view.buildings) {
             building.cells.forEach(([x, y], i) => built[`${x},${y}`] = { building, marker: i === 0 });
@@ -460,6 +469,7 @@ export class Game {
             if (legalCells.has(key)) classes.push('gw_legal');
             if (ghost.has(key)) classes.push(placing.ghost.legal ? 'gw_ghost' : 'gw_ghost_bad');
             if (placing?.ghost?.grip === key) classes.push('gw_grip');
+            if (river.has(key) || ghostRiver.has(key)) classes.push('gw_canal');
             const marker = entry?.marker ? this.markHtml(entry.building.owner) : '';
             const title = entry ? ` title="${_(gamedatas.defs[entry.building.key].name)}"` : '';
             return `<div class="${classes.join(' ')}" data-x="${x}" data-y="${y}"${title}>${marker}</div>`;
@@ -506,8 +516,7 @@ export class Game {
 
     /** a hint only; the server decides what is legal */
     reason(ghost) {
-        const cardKey = this.current.args.cards ? this.current.args.cards[0].cardKey
-            : this.private.hand.find(c => this.selected.has(c.id))?.cardKey;
+        const cardKey = this.placingKey();
         const def = this.gamedatas.defs[cardKey];
         const built = new Map();
         for (const building of this.public.buildings) {
@@ -516,10 +525,11 @@ export class Game {
         const cells = ghost.cells.map(c => c.split(',').map(Number));
         if (ghost.cells.some(c => built.has(c))) return _('These fields are already built on');
         const letters = { steppe: '.', forest: 'F', river: 'R', mountain: 'MGS' };
-        const wrong = cells.some(([x, y]) => {
+        const wrong = cells.some(([x, y], i) => {
+            const needed = def.cellTerrain[i] ?? def.terrain;
             const terrain = this.gamedatas.map[y][x];
             // forest may count as steppe for the owner of a forestry building
-            return !letters[def.terrain].includes(terrain) && !(def.terrain === 'steppe' && terrain === 'F');
+            return !letters[needed].includes(terrain) && !(needed === 'steppe' && terrain === 'F');
         });
         if (wrong) return _('Wrong terrain for this building');
         const me = this.bga.players.getCurrentPlayerId();
@@ -555,9 +565,18 @@ export class Game {
         for (const terrain of def.forbidsTerrain) {
             lines.push(fill(_('Must not border on ${terrain}'), { terrain: terrains[terrain] }));
         }
-        for (const type of def.needsType) {
-            lines.push(fill(_('Must border on a ${type} building'), { type: types[type] }));
+        for (const [type, count] of Object.entries(def.needsType)) {
+            lines.push(fill(_('Must border on ${count} ${type} building(s)'), { count, type: types[type] }));
         }
+        const requires = def.requires;
+        if (requires.buildings) lines.push(fill(_('Must border on ${count} buildings'), { count: requires.buildings }));
+        if (requires.opponents) lines.push(fill(_('Must border on ${count} buildings of other players'), { count: requires.opponents }));
+        if (requires.types) lines.push(fill(_('Must border on ${count} different building types'), { count: requires.types }));
+        if (requires.cityArea) lines.push(fill(_('Must border on a town area of size ${size} or more'), { size: requires.cityArea }));
+        if (requires.edge) lines.push(_('Must lie at the edge of the map'));
+        if (requires.surrounded) lines.push(_('Must be completely surrounded by buildings'));
+        if (def.riverCells.length) lines.push(_('The marked fields count as river'));
+        if (Object.keys(def.cellTerrain).length) lines.push(_('The middle field must be built over a river field'));
         if (def.keepDistance) {
             lines.push(fill(_('No other ${name} within range ${range}'), { name: _(def.name), range: def.keepDistance }));
         }
@@ -588,7 +607,33 @@ export class Game {
             lines.push(fill(_('Build bonus: 1 $ for each building of these types you build later: ${types}'), { types: def.bonus.map(t => types[t]).join(', ') }));
         }
         if (def.type === 'order') {
-            lines.push(_('Order card: placeholder, no scoring yet'));
+            const orders = {
+                water_mill: _('At the end: 3 $ per farm in your largest farm area'),
+                barbed_wire: _('At the end: 3 $ per farm of yours bordering a farm of another player'),
+                canals: _('At the end: 2 $ per farm of yours bordering a river'),
+                trading_post: _('At the end: 5 $ per farm symbol you own more than once'),
+                bridge: _('At the end: 3 $ per building area of yours with a forestry building'),
+                construction_company: _('At the end: 3 $ per two buildings bordering your forestry buildings'),
+                sawmill: _('At the end: 15 $ if you have the most forestry buildings (not scored yet)'),
+                oil_fields: _('At the end: 4 $ per production of yours bordering a building of another player'),
+                doctor: _('At the end: 3 $ per two buildings bordering your largest town area'),
+                harbor: _('At the end: 5 $ per two town buildings of yours bordering a river'),
+                town_center: _('At the end: 3 $ per town building of yours with a different name'),
+                capitol: _('At the end: 5 $ per two town buildings in your largest town area'),
+                mine_cart: _('At the end: 3 $ per mine of yours bordering another mine of yours'),
+                dynamite: _('At the end: 3 $ per mine area of yours'),
+                military_fort: _('At the end: 15 $ if you have the most mines (not scored yet)'),
+                steamboat: _('At the end: 3 $ per two buildings of yours bordering a river'),
+                telegraph: _('At the end: 2 $ per building in your second largest building area'),
+                movie_theater: _('At the end: 3 $ per building of yours completely surrounded by buildings'),
+                postal_service: _('At the end: 4 $ per building area of yours with 3 or more buildings'),
+                airfield: _('At the end: 3 $ per production of yours with a different name'),
+                railroad: _('At the end: 1 $ per building in your largest building area'),
+                newspaper: _('At the end: 3 $ per order building bordering your buildings'),
+                bandit_camp: _('At the end: 1 $ per building of yours bordering a building of another player'),
+                power_plant: _('At the end: 3 $ per production in your largest building area'),
+            };
+            lines.push(orders[rule.kind]);
         }
         return `<div class="gw_tooltip"><b>${_(def.name)}</b> (${types[def.type]})<ul>${lines.map(l => `<li>${l}</li>`).join('')}</ul></div>`;
     }
@@ -624,8 +669,10 @@ export class Game {
         let html = '';
         for (let y = 0; y < height; y++) {
             for (let x = 0; x < width; x++) {
-                const classes = [shape.some(c => c[0] === x && c[1] === y) ? 'gw_on' : '', x === gripX && y === gripY ? 'gw_grip' : ''];
-                html += `<b class="${classes.join(' ').trim()}"></b>`;
+                const index = shape.findIndex(c => c[0] === x && c[1] === y);
+                const classes = [index >= 0 ? 'gw_on' : '', x === gripX && y === gripY ? 'gw_grip' : '',
+                    def.riverCells.includes(index) || def.cellTerrain[index] === 'river' ? 'gw_water' : ''];
+                html += `<b class="${classes.filter(Boolean).join(' ')}"></b>`;
             }
         }
         return `<div class="gw_shape" style="grid-template-columns:repeat(${width}, 10px)">${html}</div>`;

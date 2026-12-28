@@ -13,7 +13,6 @@ namespace Bga\Games\GoWestSkellig\Rules;
 
 /**
  * Cards and maps as printed by the publisher (V05/26).
- * Exception: order cards are still a placeholder.
  */
 final class GameData
 {
@@ -23,6 +22,8 @@ final class GameData
     private const SHAPES = [
         'line2' => ['#', '#'],
         'line3' => ['#', '#', '#'],
+        'line4' => ['#', '#', '#', '#'],
+        'line5' => ['#', '#', '#', '#', '#'],
         'corner' => ['##', '#.'],
         'square' => ['##', '##'],
         'field' => ['##', '##', '##'],
@@ -53,7 +54,7 @@ final class GameData
             self::forestry();
             self::mines();
             self::define('kontor', 'Trading office', Building::CITY, 'square', GameMap::STEPPE, 0, wagon: true, keepDistance: 3);
-            self::define('order_demo', 'Order (placeholder)', Building::ORDER, 'line2', GameMap::STEPPE, 0);
+            self::orders();
         }
         return self::$cards;
     }
@@ -68,7 +69,7 @@ final class GameData
     /** @return array<string,int> order deck (24 cards) */
     public static function orderDeck(): array
     {
-        return ['order_demo' => 24];
+        return array_fill_keys(array_keys(array_filter(self::cards(), fn (CardDef $c) => $c->type === Building::ORDER)), 1);
     }
 
     public static function map(int $size): GameMap
@@ -88,6 +89,47 @@ final class GameData
         }
         self::$cards[$key] = new CardDef($key, $type, $cells, $terrain, ...$more, name: $name);
         self::$copies[$key] = $copies;
+    }
+
+    private static function orders(): void
+    {
+        $f = Building::FARM;
+        $c = Building::CITY;
+        $l = Building::LUMBER;
+        $m = Building::MINE;
+        $p = Building::PRODUCTION;
+        $river = GameMap::RIVER;
+        // key (also the scoring rule), name, shape, placement conditions; steppe unless stated
+        foreach ([
+            ['water_mill', 'Water mill', 'line2', ['needsType' => [$f => 2, $l => 1]]],
+            ['barbed_wire', 'Barbed wire', 'line4', ['needsType' => [$f => 3]]],
+            ['canals', 'Canals', 'line4', ['needsType' => [$f => 2], 'needsTerrain' => [$river => 1], 'riverCells' => [1, 2, 3]]],
+            ['trading_post', 'Trading post', 'line2', ['needsType' => [$f => 1, $p => 1]]],
+            ['bridge', 'Bridge', 'line3', ['needsType' => [$l => 1, $c => 1], 'cellTerrain' => [1 => $river]]],
+            ['construction_company', 'Construction company', 'line2', ['needsType' => [$l => 1, $p => 1]]],
+            ['sawmill', 'Sawmill', 'line3', ['needsType' => [$l => 2]]],
+            ['oil_fields', 'Oil fields', 'square', ['requires' => ['opponents' => 2]]],
+            ['doctor', 'Doctor', 'line2', ['requires' => ['types' => 3]]],
+            ['harbor', 'Harbor', 'line2', ['needsType' => [$c => 2], 'needsTerrain' => [$river => 1]]],
+            ['town_center', 'Town center', 'square', ['needsType' => [$c => 3]]],
+            ['capitol', 'Capitol', 'square', ['requires' => ['cityArea' => 5]]],
+            ['mine_cart', 'Mine cart railway', 'line3', ['needsType' => [$m => 2], 'terrain' => GameMap::MOUNTAIN]],
+            ['dynamite', 'Dynamite factory', 'line2', ['needsType' => [$m => 1, $p => 1]]],
+            ['military_fort', 'Military fort', 'square', ['needsType' => [$m => 1, $f => 1]]],
+            ['steamboat', 'Steamboat', 'line2', ['needsType' => [$c => 2], 'terrain' => $river]],
+            ['telegraph', 'Telegraph', 'line5', ['needsType' => [$c => 1, $l => 1], 'requires' => ['edge' => true]]],
+            ['movie_theater', 'Movie theater', 'line2', ['requires' => ['surrounded' => true]]],
+            ['postal_service', 'Postal service', 'line2', ['needsType' => [$c => 2, $f => 1]]],
+            ['airfield', 'Airfield', 'line3', ['needsType' => [$p => 2]]],
+            ['railroad', 'Railroad', 'line5', ['requires' => ['edge' => true, 'buildings' => 3]]],
+            ['newspaper', 'Newspaper', 'line2', ['needsType' => [Building::ORDER => 1]]],
+            ['bandit_camp', 'Bandit camp', 'line2', ['requires' => ['opponents' => 2], 'terrain' => GameMap::FOREST, 'wagon' => true]],
+            ['power_plant', 'Power plant', 'line2', ['needsType' => [$p => 1], 'needsTerrain' => [$river => 1]]],
+        ] as [$key, $name, $shape, $more]) {
+            $terrain = $more['terrain'] ?? GameMap::STEPPE;
+            unset($more['terrain']);
+            self::define($key, $name, Building::ORDER, $shape, $terrain, 0, ...$more, scoring: ['kind' => $key]);
+        }
     }
 
     private static function town(): void
