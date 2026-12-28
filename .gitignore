@@ -1,1 +1,7 @@
 node_modules/
+
+# publisher art, built by ../doc/make_images.sh
+img/art.webp
+img/icons.png
+img/board/
+img/de/

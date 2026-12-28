@@ -6,12 +6,35 @@
  */
 
 /**
- * Go West (Skellig Games) - client. Card graphics are still missing; order cards are shown as text.
+ * Go West (Skellig Games) - client. Card faces are built from the illustrations with translatable text.
  */
 
-// placeholders until the real card graphics exist
-const TYPE_SYMBOLS = { lumber: '🪓', mine: '⛏', farm: '🔱', production: '⚙', city: '🏠' };
-const FARM_SYMBOLS = { fur: '🦌', fish: '🐟', potato: '🥔', apple: '🍎', grape: '🍇', cow: '🐄', spice: '🌶', sugar: '🧂', coffee: '☕', wheat: '🌾' };
+// Sprite sheets in img/ (publisher art, not in git). ART_KEYS is the order of the cards in art.webp,
+// 10 per row: 60 building cards including the Kontor, then the 24 order cards.
+const ART_KEYS = `church bank sheriff market store saloon
+    house_corner_lumber house_corner_mine house_line3_lumber house_line3_mine
+    house_corner_farm house_corner_production house_line3_farm house_line3_production
+    tailor_tee tailor_skew carpenter_skew carpenter_ell toolmaker_ell toolmaker_skew joinery_ell joinery_skew
+    smelter_skew smelter_tee blacksmith_tee blacksmith_ell bakery_ell bakery_tee silos_ell silos_tee butcher_tee butcher_skew
+    hunter fisherman potatoes orchard vineyard ranch spices sugar coffee wheat
+    forester_bulk lumberjack_bulk logdriver_bulk forester_hook lumberjack_hook logdriver_hook
+    forester_zigzag lumberjack_zigzag logdriver_zigzag
+    goldmine_tee goldmine_skew goldmine_ell silvermine_tee silvermine_ell silvermine_skew panner_ell panner_skew
+    kontor
+    water_mill barbed_wire canals trading_post bridge construction_company sawmill oil_fields doctor harbor
+    town_center capitol mine_cart dynamite military_fort steamboat telegraph movie_theater postal_service airfield
+    railroad newspaper bandit_camp power_plant`.split(/\s+/);
+const BUILDING_CARDS = 60;
+// icons.png, 5 per row
+const ICONS = ['steppe', 'forest', 'mountain', 'river', 'city', 'lumber', 'mine', 'farm', 'production',
+    'fur', 'fish', 'potato', 'apple', 'grape', 'cow', 'spice', 'sugar', 'coffee', 'wheat',
+    'steppe_star', 'forest_star', 'mountain_star'];
+
+/** background-position of a tile in a sprite sheet */
+const spritePosition = (index, columns, rows) =>
+    `${(index % columns) * 100 / (columns - 1)}% ${Math.floor(index / columns) * 100 / (rows - 1)}%`;
+const icon = (name, kind, title) =>
+    `<i class="gw_icon ${kind}" title="${title}" style="background-position:${spritePosition(ICONS.indexOf(name), 5, 5)}"></i>`;
 
 /** Base class: redraws the game area whenever the state or the activation changes. */
 class State {
@@ -443,8 +466,8 @@ export class Game {
         this.renderFinal();
 
         const placing = this.placing();
-        const cardHtml = (card, zone) => `<div class="gw_card gw_type_${gamedatas.defs[card.cardKey].type}${this.selected.has(card.id) || zone === 'pick' ? ' gw_selected' : ''}" id="gw_card_${card.id}" data-card="${card.id}" data-zone="${zone}" data-key="${card.cardKey}">
-            ${this.titleHtml(card.cardKey)}${this.shapeHtml(card.cardKey, this.selected.has(card.id) && zone === 'hand' ? this.orientation ?? 0 : 0)}</div>`;
+        const cardHtml = (card, zone) => `<div class="gw_card${this.selected.has(card.id) || zone === 'pick' ? ' gw_selected' : ''}" id="gw_card_${card.id}" data-card="${card.id}" data-zone="${zone}" data-key="${card.cardKey}" data-number="${card.number ?? 0}">
+            ${this.faceHtml(card.cardKey, this.selected.has(card.id) && zone === 'hand' ? this.orientation ?? 0 : 0, card.number)}</div>`;
         // the chosen card stays in its place in the draft, only marked; sorting by id keeps the order stable
         const zoneCards = zone => zone !== 'draft' ? this.private[zone]
             : [...this.private.draft, ...this.private.pick].sort((a, b) => a.id - b.id);
@@ -466,6 +489,8 @@ export class Game {
             building.cells.forEach(([x, y], i) => built[`${x},${y}`] = { building, marker: i === 0 });
         }
         const map = document.getElementById('gw_map');
+        // the printed board as background; its grid matches the fields
+        map.className = `gw_board_art gw_board_${gamedatas.map.length}`;
         map.style.gridTemplateColumns = `repeat(${gamedatas.map.length}, var(--gw-cell))`;
         map.innerHTML = gamedatas.map.map((row, y) => [...row].map((terrain, x) => {
             const key = `${x},${y}`;
@@ -491,11 +516,11 @@ export class Game {
         const order = Object.keys(view.players).sort((a, b) => (Number(b) === me) - (Number(a) === me));
         document.getElementById('gw_played').innerHTML = order.map(id => `
             <div class="gw_display"><h4>${this.markHtml(id)} ${this.bga.players.getFormattedPlayerName(Number(id))}</h4>
-            <div class="gw_stack">${view.players[id].played.map(c => `<div class="gw_played_card gw_type_${gamedatas.defs[c.cardKey].type}" id="gw_card_${c.id}" data-key="${c.cardKey}">
-                ${this.titleHtml(c.cardKey)}${this.shapeHtml(c.cardKey, 0)}</div>`).join('')}</div></div>`).join('');
+            <div class="gw_stack">${view.players[id].played.map(c => `<div class="gw_played_card" id="gw_card_${c.id}" data-key="${c.cardKey}" data-number="${c.number ?? 0}">
+                ${this.faceHtml(c.cardKey, 0, c.number)}</div>`).join('')}</div></div>`).join('');
 
         this.tooltipIds = [...document.querySelectorAll('#gw_side [data-key]')].map(node => {
-            this.bga.gameui.addTooltipHtml(node.id, this.tooltipHtml(node.dataset.key));
+            this.bga.gameui.addTooltipHtml(node.id, this.tooltipHtml(node.dataset.key, Number(node.dataset.number)));
             return node.id;
         });
         this.renderTrack();
@@ -572,26 +597,24 @@ export class Game {
         return _('A building rule of this card is not met here');
     }
 
-    /** top edge of a card: name and the build bonus or farm symbols */
-    titleHtml(cardKey) {
-        const def = this.gamedatas.defs[cardKey];
-        const symbols = def.bonus.map(type => `<em class="gw_type_${type}">${TYPE_SYMBOLS[type]}</em>`);
-        if (def.farmSymbol) symbols.push(`<em class="gw_farm_symbol">${FARM_SYMBOLS[def.farmSymbol]}</em>`);
-        return `<div class="gw_title"><span>${_(def.name)}</span><span class="gw_symbols">${symbols.join('')}</span></div>`;
+    typeNames() {
+        return { lumber: _('forestry'), mine: _('mine'), farm: _('farm'), production: _('production'), city: _('town'), order: _('order') };
     }
 
-    /** what the card requires and pays */
-    tooltipHtml(cardKey) {
-        const def = this.gamedatas.defs[cardKey];
-        const types = { lumber: _('forestry'), mine: _('mine'), farm: _('farm'), production: _('production'), city: _('town'), order: _('order') };
-        const terrains = { steppe: _('steppe'), forest: _('forest'), mountain: _('mountain'), river: _('river') };
-        const farms = {
-            fur: _('fur'), fish: _('fish'), potato: _('potatoes'), apple: _('apples'), grape: _('grapes'),
-            cow: _('cattle'), spice: _('spices'), sugar: _('sugar'), coffee: _('coffee'), wheat: _('wheat'),
-        };
-        const fill = (text, values) => text.replace(/\$\{(\w+)\}/g, (match, key) => values[key]);
-        const lines = [fill(_('Build on: ${terrain}'), { terrain: terrains[def.terrain] })];
-        lines.push(def.wagon ? _('Need not touch your own buildings') : _('Must share an edge with one of your buildings'));
+    terrainNames() {
+        return { steppe: _('steppe'), forest: _('forest'), mountain: _('mountain'), river: _('river') };
+    }
+
+    fill(text, values) {
+        return text.replace(/\$\{(\w+)\}/g, (match, key) => values[key]);
+    }
+
+    /** the special building conditions of a card */
+    conditionLines(def) {
+        const types = this.typeNames();
+        const terrains = this.terrainNames();
+        const fill = this.fill;
+        const lines = [];
         for (const [terrain, count] of Object.entries(def.needsTerrain)) {
             lines.push(fill(_('Must border on ${count} free ${terrain} field(s)'), { count, terrain: terrains[terrain] }));
         }
@@ -614,7 +637,16 @@ export class Game {
             lines.push(fill(_('No other ${name} within range ${range}'), { name: _(def.name), range: def.keepDistance }));
         }
 
+        return lines;
+    }
+
+    /** what the card pays */
+    payLines(def) {
+        const types = this.typeNames();
+        const terrains = this.terrainNames();
+        const fill = this.fill;
         const rule = def.scoring;
+        const lines = [];
         if (rule.kind === 'fixed_plus_terrain') {
             lines.push(fill(_('Pays ${base} $, plus ${extra} $ if it borders on ${terrain}'), { ...rule, terrain: terrains[rule.terrain] }));
         } else if (rule.kind === 'ore' && rule.river) {
@@ -632,12 +664,6 @@ export class Game {
         } else if (rule.kind === 'area_neighbours') {
             const counted = rule.types.length > 2 ? _('other') : rule.types.map(t => types[t]).join(' / ');
             lines.push(fill(_('Pays ${value} $ per ${types} building bordering its town area (max. ${max} $)'), { ...rule, types: counted }));
-        }
-        if (def.farmSymbol) {
-            lines.push(fill(_('Farm symbol: ${symbol}. A set of 1-7 different symbols pays 5/6/7/8/10/12/15 $'), { symbol: farms[def.farmSymbol] }));
-        }
-        if (def.bonus.length) {
-            lines.push(fill(_('Build bonus: 1 $ for each building of these types you build later: ${types}'), { types: def.bonus.map(t => types[t]).join(', ') }));
         }
         if (def.type === 'order') {
             const orders = {
@@ -668,7 +694,47 @@ export class Game {
             };
             lines.push(orders[rule.kind]);
         }
-        return `<div class="gw_tooltip"><b>${_(def.name)}</b> (${types[def.type]})<ul>${lines.map(l => `<li>${l}</li>`).join('')}</ul></div>`;
+        if (def.farmSymbol) lines.push(_('Farm set: 5 / 6 / 7 / 8 / 10 / 12 / 15 $'));
+        return lines;
+    }
+
+    /** the card as shown in hand and display: illustration with translatable text */
+    faceHtml(cardKey, orientation, number = 0) {
+        const def = this.gamedatas.defs[cardKey];
+        const types = this.typeNames();
+        const symbols = def.bonus.map(type => icon(type, 'gw_bonus', types[type]));
+        if (def.farmSymbol) symbols.push(icon(def.farmSymbol, 'gw_farm', _('Farm symbol')));
+        if (number === 1) symbols.push(`<b class="gw_first" title="${_('Start player')}">1</b>`);
+        const conditions = this.conditionLines(def);
+        // like the printed card: an asterisk at the terrain if the card has a condition (river is always marked)
+        const terrain = conditions.length && def.terrain !== 'river' ? `${def.terrain}_star` : def.terrain;
+        return `<div class="gw_face gw_type_${def.type}">
+            <div class="gw_title"><span>${_(def.name)}</span><span class="gw_symbols">${symbols.join('')}</span></div>
+            <div class="gw_art" style="background-position:${spritePosition(ART_KEYS.indexOf(cardKey), 10, 9)}">
+                ${icon(terrain, 'gw_terrain', this.terrainNames()[def.terrain])}</div>
+            <div class="gw_body">${this.shapeHtml(cardKey, orientation)}
+                <div class="gw_text">${conditions.map(l => `<p class="gw_condition">✱ ${l}</p>`).join('')}${this.payLines(def).map(l => `<p>${l}</p>`).join('')}</div>
+            </div>
+        </div>`;
+    }
+
+    /** German interface: the printed card. Otherwise the enlarged face with all rules. */
+    tooltipHtml(cardKey, number = 0) {
+        if (globalThis.dojo?.config?.locale?.startsWith('de')) {
+            const art = ART_KEYS.indexOf(cardKey);
+            const order = art >= BUILDING_CARDS;
+            // the buildings sheet ends with the Kontor card without the "1"
+            const index = order ? art - BUILDING_CARDS : cardKey === 'kontor' && number !== 1 ? BUILDING_CARDS : art;
+            return `<div class="gw_original ${order ? 'gw_original_orders' : 'gw_original_buildings'}" style="background-position:${spritePosition(index, 10, order ? 3 : 7)}"></div>`;
+        }
+        const def = this.gamedatas.defs[cardKey];
+        const lines = [def.wagon ? _('Need not touch your own buildings') : _('Must share an edge with one of your buildings')];
+        if (def.farmSymbol) lines.push(_('A farm set holds up to 7 different farm symbols'));
+        if (def.bonus.length) {
+            const types = this.typeNames();
+            lines.push(this.fill(_('Build bonus: 1 $ for each building of these types you build later: ${types}'), { types: def.bonus.map(t => types[t]).join(', ') }));
+        }
+        return `<div class="gw_tooltip">${this.faceHtml(cardKey, 0, number)}<ul>${lines.map(l => `<li>${l}</li>`).join('')}</ul></div>`;
     }
 
     /**
