@@ -519,13 +519,13 @@ export class Game {
         const ids = Object.keys(final);
         const row = (label, cell, kind = '') => `<tr class="${kind}"><th scope="row">${label}</th>${ids.map(id => `<td>${cell(final[id])}</td>`).join('')}</tr>`;
         const orders = p => p.orders.map(o =>
-            `<div>${_(this.gamedatas.defs[o.key].name)}: ${o.amount === null ? _('not scored') : o.amount + ' $'}</div>`).join('') || '–';
+            `<div>${_(this.gamedatas.defs[o.key].name)}: ${o.amount} $</div>`).join('') || '–';
         node.innerHTML = `<table class="gw_final">
             <caption>${_('Final scoring')}</caption>
             <thead><tr><td></td>${ids.map(id => `<th scope="col">${this.markHtml(id)} ${this.bga.players.getFormattedPlayerName(Number(id))}</th>`).join('')}</tr></thead>
             <tbody>
                 ${row(_('Order cards'), orders)}
-                ${row(_('Sum of order cards'), p => p.orders.reduce((sum, o) => sum + (o.amount ?? 0), 0) + ' $', 'gw_final_sum')}
+                ${row(_('Sum of order cards'), p => p.orders.reduce((sum, o) => sum + o.amount, 0) + ' $', 'gw_final_sum')}
                 ${row(_('$10 markers'), p => `${p.tens} × 10 $ = ${p.tens * 10} $`)}
                 ${row(_('Money track'), p => p.track + ' $')}
                 ${row(_('Total'), p => p.total + ' $', 'gw_final_total')}
@@ -647,7 +647,7 @@ export class Game {
                 trading_post: _('At the end: 5 $ per farm symbol you own more than once'),
                 bridge: _('At the end: 3 $ per building area of yours with a forestry building'),
                 construction_company: _('At the end: 3 $ per two buildings bordering your forestry buildings'),
-                sawmill: _('At the end: 15 $ if you have the most forestry buildings (not scored yet)'),
+                sawmill: _('At the end: 15 $ if you have more forestry buildings than every other player'),
                 oil_fields: _('At the end: 4 $ per production of yours bordering a building of another player'),
                 doctor: _('At the end: 3 $ per two buildings bordering your largest town area'),
                 harbor: _('At the end: 5 $ per two town buildings of yours bordering a river'),
@@ -655,7 +655,7 @@ export class Game {
                 capitol: _('At the end: 5 $ per two town buildings in your largest town area'),
                 mine_cart: _('At the end: 3 $ per mine of yours bordering another mine of yours'),
                 dynamite: _('At the end: 3 $ per mine area of yours'),
-                military_fort: _('At the end: 15 $ if you have the most mines (not scored yet)'),
+                military_fort: _('At the end: 15 $ if you have more mines than every other player'),
                 steamboat: _('At the end: 3 $ per two buildings of yours bordering a river'),
                 telegraph: _('At the end: 2 $ per building in your second largest building area'),
                 movie_theater: _('At the end: 3 $ per building of yours completely surrounded by buildings'),

@@ -18,8 +18,7 @@ namespace Bga\Games\GoWestSkellig\Rules;
  */
 final class OrderScoring
 {
-    /** @return ?int null while the rule is still open (tie for "the most", sawmill and military fort) */
-    public static function score(Board $board, CardDef $card, Building $order): ?int
+    public static function score(Board $board, CardDef $card, Building $order): int
     {
         $player = $order->owner;
         $own = array_values(array_filter($board->buildings(), fn (Building $b) => $board->isOwn($player, $b)));
@@ -31,8 +30,10 @@ final class OrderScoring
 
         switch ($card->scoring['kind']) {
             case 'sawmill':
+                return self::hasMost($board, $player, Building::LUMBER) ? 15 : 0;
+
             case 'military_fort':
-                return null;
+                return self::hasMost($board, $player, Building::MINE) ? 15 : 0;
 
             case 'water_mill':
                 return 3 * count($largest(Building::FARM)[0] ?? []);
@@ -135,6 +136,24 @@ final class OrderScoring
             }
         }
         return true;
+    }
+
+    /** Strictly more buildings of this type than every other player: a tie pays nothing. */
+    private static function hasMost(Board $board, int $player, string $type): bool
+    {
+        $own = 0;
+        $others = [];
+        foreach ($board->buildings() as $building) {
+            if ($building->type !== $type) {
+                continue;
+            }
+            if ($board->isOwn($player, $building)) {
+                $own++;
+            } else {
+                $others[$building->owner] = ($others[$building->owner] ?? 0) + 1;
+            }
+        }
+        return $own > max([0, ...array_values($others)]);
     }
 
     private static function count(array $items, callable $filter): int

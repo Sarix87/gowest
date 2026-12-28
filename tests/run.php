@@ -243,8 +243,11 @@ check('trading post: symbols owned twice', 5, orderMoney('trading_post', [
 ]));
 check('bridge: own areas with forestry', 6, orderMoney('bridge', [...row($L, 0, 0, 2), building($C, rect(2, 0)), ...row($L, 5, 0, 1), ...row($C, 8, 0, 1)]));
 check('construction company: per two buildings', 3, orderMoney('construction_company', [...row($L, 0, 0, 1), ...row($C, 0, 1, 1, 2), ...row($C, 1, 0, 1), ...row($F, 2, 0, 1)]));
-check('sawmill stays open', null, orderMoney('sawmill', []));
-check('military fort stays open', null, orderMoney('military_fort', []));
+check('sawmill: alone in front', 15, orderMoney('sawmill', [...row($L, 0, 0, 2), ...row($L, 5, 0, 1, 2)]));
+check('sawmill: tie pays nothing', 0, orderMoney('sawmill', [...row($L, 0, 0, 2), ...row($L, 5, 0, 2, 2)]));
+check('sawmill: no forestry at all', 0, orderMoney('sawmill', []));
+check('military fort: each opponent counts alone', 15, orderMoney('military_fort', [...row($M, 0, 0, 2), ...row($M, 5, 0, 1, 2), ...row($M, 8, 0, 1, 3)]));
+check('military fort: behind', 0, orderMoney('military_fort', [...row($M, 0, 0, 1), ...row($M, 5, 0, 2, 2)]));
 check('oil fields', 4, orderMoney('oil_fields', [...row($P, 0, 0, 2), ...row($C, 1, 0, 1, 2)]));
 check('doctor: the better of two largest areas', 3, orderMoney('doctor', [
     ...row($C, 0, 0, 2), ...row($C, 5, 0, 2), ...row($F, 1, 0, 1, 2), ...row($F, 6, 0, 2, 2),

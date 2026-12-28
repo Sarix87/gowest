@@ -430,11 +430,7 @@ class Game extends \Bga\GameFramework\Table
                 'i18n' => ['card_name'],
             ];
             $final[$building->owner]['orders'][] = ['key' => $building->card, 'amount' => $amount];
-            $final[$building->owner]['total'] += $amount ?? 0;
-            if ($amount === null) {
-                $this->bga->notify->all('log', clienttranslate('${card_name} of ${player_name} is not scored yet'), $args);
-                continue;
-            }
+            $final[$building->owner]['total'] += $amount;
             $money[$building->owner] += $amount;
             $this->bga->playerStats->inc('money_from_orders', $amount, $building->owner);
             $this->bga->notify->all('log', clienttranslate('${player_name} earns ${amount} $ with ${card_name}'), $args + ['amount' => $amount]);
