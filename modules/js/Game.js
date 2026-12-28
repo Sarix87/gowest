@@ -129,7 +129,7 @@ class Build extends State {
 class ConfirmTurn extends State {
     buttons() {
         this.button(_('Confirm'), () => this.act('actConfirm'));
-        this.button(_('Cancel'), () => this.act('actUndo'), { color: 'secondary' });
+        this.button(_('Cancel'), () => this.act('actUndo'), { color: 'alert' });
     }
 }
 
@@ -191,7 +191,15 @@ export class Game {
         this.private = gamedatas.private;
 
         this.bga.gameArea.getElement().insertAdjacentHTML('beforeend', `
-            <div id="gw_info"></div>
+            <div id="gw_top">
+                <div id="gw_info"></div>
+                <div id="gw_nudge"></div>
+                <div id="gw_jump">
+                    <button type="button" data-jump="gw_board">${_('Map')}</button>
+                    <button type="button" data-jump="gw_cards">${_('My cards')}</button>
+                    <button type="button" data-jump="gw_played">${_('Buildings')}</button>
+                </div>
+            </div>
             <div id="gw_layout">
                 <div id="gw_board">
                     <div id="gw_map_scroll"><div id="gw_map_area"><div id="gw_map"></div><div id="gw_menu"></div></div></div>
@@ -202,6 +210,19 @@ export class Game {
                     <div id="gw_played"></div>
                 </div>
             </div>`);
+        // every player gets a shape as well, so that nobody depends on the colour (p0 = own colour order)
+        this.shapes = {};
+        Object.keys(gamedatas.players).forEach((id, i) => this.shapes[id] = i % 4);
+        document.getElementById('gw_jump').addEventListener('click', e => {
+            const target = e.target.closest('[data-jump]')?.dataset.jump;
+            if (target) document.getElementById(target).scrollIntoView({ behavior: 'smooth', block: 'start' });
+        });
+        document.getElementById('gw_nudge').addEventListener('click', e => {
+            const button = e.target.closest('[data-dx]');
+            if (button) this.nudge(Number(button.dataset.dx), Number(button.dataset.dy));
+        });
+        window.addEventListener('resize', () => this.render());
+
         for (const player of Object.values(gamedatas.players)) {
             this.bga.playerPanels.getElement(player.id).insertAdjacentHTML('beforeend', `<div id="gw_panel_${player.id}"></div>`);
         }
@@ -309,6 +330,20 @@ export class Game {
         this.render();
     }
 
+    /** moves the placed tile by one field */
+    nudge(dx, dy) {
+        const placing = this.placing();
+        if (!placing?.ghost) return;
+        const [gripX, gripY] = placing.ghost.grip.split(',').map(Number);
+        const size = this.gamedatas.map.length;
+        const x = placing.ghost.x + dx;
+        const y = placing.ghost.y + dy;
+        if (x < 0 || y < 0 || x + placing.ghost.width > size || y + placing.ghost.height > size) return;
+        this.ghost = { tx: gripX + dx, ty: gripY + dy };
+        this.render();
+        document.querySelector('#gw_map .gw_grip')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    }
+
     onMenu(tool) {
         const placing = this.placing();
         if (!placing?.ghost) return;
@@ -346,8 +381,13 @@ export class Game {
         }
         const button = (tool, symbol, label, disabled = false) =>
             `<button type="button" class="gw_tool gw_tool_${tool}" data-tool="${tool}" title="${label}" aria-label="${label}"${disabled ? ' disabled' : ''}>${symbol}</button>`;
-        // 26px cells with 1px gap and border
-        menu.innerHTML = `<div class="gw_place_tool" style="left:${1 + ghost.x * 27}px;top:${1 + ghost.y * 27}px;width:${ghost.width * 27 - 1}px;height:${ghost.height * 27 - 1}px">
+        // fields with 1px gap and border; the frame is at least button sized so that the buttons do not overlap
+        const step = this.cell + 1;
+        const width = Math.max(ghost.width * step - 1, 44);
+        const height = Math.max(ghost.height * step - 1, 44);
+        const left = 1 + ghost.x * step + (ghost.width * step - 1 - width) / 2;
+        const top = 1 + ghost.y * step + (ghost.height * step - 1 - height) / 2;
+        menu.innerHTML = `<div class="gw_place_tool" style="left:${left}px;top:${top}px;width:${width}px;height:${height}px">
             ${button('ccw', '↺', _('Rotate counterclockwise'))}
             ${button('flip', '⇋', _('Flip'))}
             ${button('cw', '↻', _('Rotate clockwise'))}
@@ -358,13 +398,34 @@ export class Game {
 
     // --- drawing ---
 
+    /**
+     * The field size follows the window: beside each other the whole map should be visible,
+     * stacked (phones) the fields stay large enough to tap and the map scrolls.
+     */
+    fitLayout() {
+        const layout = document.getElementById('gw_layout');
+        const size = this.gamedatas.map.length;
+        // money track, minimal width of the card column, gaps and margins
+        const byWidth = Math.floor((layout.clientWidth - 94 - 290 - 70) / size) - 1;
+        const narrow = byWidth < 18;
+        // the title bar of the page is partly scrolled away while playing
+        const byHeight = Math.floor((window.innerHeight - 150) / size) - 1;
+        this.cell = narrow ? 32 : Math.max(18, Math.min(40, byWidth, byHeight));
+        layout.classList.toggle('gw_narrow', narrow);
+        document.getElementById('gw_top').classList.toggle('gw_narrow', narrow);
+        document.getElementById('gw_map').style.setProperty('--gw-cell', this.cell + 'px');
+    }
+
+    /** a player marker: colour and shape */
+    markHtml(playerId) {
+        const player = this.gamedatas.players[playerId];
+        return `<i class="gw_mark gw_p${this.shapes[playerId]}" title="${player.name}"><s style="background:#${player.color}"></s></i>`;
+    }
+
     render() {
         const { gamedatas } = this;
         const view = this.public;
-        const colors = {};
-        for (const player of Object.values(gamedatas.players)) {
-            colors[player.id] = '#' + player.color;
-        }
+        this.fitLayout();
 
         this.tooltipIds.forEach(id => this.bga.gameui.removeTooltip(id));
         document.getElementById('gw_info').textContent = view.round ? _('Round') + ' ' + view.round + ' / 4' : _('Setup');
@@ -399,18 +460,19 @@ export class Game {
             if (legalCells.has(key)) classes.push('gw_legal');
             if (ghost.has(key)) classes.push(placing.ghost.legal ? 'gw_ghost' : 'gw_ghost_bad');
             if (placing?.ghost?.grip === key) classes.push('gw_grip');
-            const marker = entry?.marker ? `<i style="background:${colors[entry.building.owner]}"></i>` : '';
+            const marker = entry?.marker ? this.markHtml(entry.building.owner) : '';
             const title = entry ? ` title="${_(gamedatas.defs[entry.building.key].name)}"` : '';
             return `<div class="${classes.join(' ')}" data-x="${x}" data-y="${y}"${title}>${marker}</div>`;
         }).join('')).join('');
 
         this.renderMenu(placing?.ghost);
+        this.renderNudge(placing);
 
         // own display first; cards overlap so that every top edge with its symbols stays visible
         const me = this.bga.players.getCurrentPlayerId();
         const order = Object.keys(view.players).sort((a, b) => (Number(b) === me) - (Number(a) === me));
         document.getElementById('gw_played').innerHTML = order.map(id => `
-            <div class="gw_display"><h4>${this.bga.players.getFormattedPlayerName(Number(id))}</h4>
+            <div class="gw_display"><h4>${this.markHtml(id)} ${this.bga.players.getFormattedPlayerName(Number(id))}</h4>
             <div class="gw_stack">${view.players[id].played.map(c => `<div class="gw_played_card gw_type_${gamedatas.defs[c.cardKey].type}" id="gw_card_${c.id}" data-key="${c.cardKey}">
                 ${this.titleHtml(c.cardKey)}${this.shapeHtml(c.cardKey, 0)}</div>`).join('')}</div></div>`).join('');
 
@@ -424,8 +486,47 @@ export class Game {
             const own = Number(id) === this.bga.players.getCurrentPlayerId() ? this.private?.money : null;
             const money = p.money ?? own;
             document.getElementById('gw_panel_' + id).innerHTML =
-                `${_('Track')}: ${p.track < 0 ? 0 : (p.track + 1) % 10}${money === null || money === undefined ? '' : ` · ${money} $`}<br>${_('Cards')}: ${p.hand}${Number(id) === view.startPlayer ? ' ★' : ''}`;
+                `${this.markHtml(id)} ${_('Track')}: ${p.track < 0 ? 0 : (p.track + 1) % 10}${money === null || money === undefined ? '' : ` · ${money} $`}<br>${_('Cards')}: ${p.hand}${Number(id) === view.startPlayer ? ' ★' : ''}`;
         }
+    }
+
+    /** arrow buttons for the placed tile, and why it cannot be built there */
+    renderNudge(placing) {
+        const nudge = document.getElementById('gw_nudge');
+        if (!placing?.ghost) {
+            nudge.innerHTML = '';
+            return;
+        }
+        const arrow = (dx, dy, symbol, label) =>
+            `<button type="button" class="gw_tool" data-dx="${dx}" data-dy="${dy}" title="${label}" aria-label="${label}">${symbol}</button>`;
+        nudge.innerHTML = arrow(-1, 0, '←', _('Move left')) + arrow(0, -1, '↑', _('Move up'))
+            + arrow(0, 1, '↓', _('Move down')) + arrow(1, 0, '→', _('Move right'))
+            + (placing.ghost.legal ? '' : `<span class="gw_reason">${this.reason(placing.ghost)}</span>`);
+    }
+
+    /** a hint only; the server decides what is legal */
+    reason(ghost) {
+        const cardKey = this.current.args.cards ? this.current.args.cards[0].cardKey
+            : this.private.hand.find(c => this.selected.has(c.id))?.cardKey;
+        const def = this.gamedatas.defs[cardKey];
+        const built = new Map();
+        for (const building of this.public.buildings) {
+            for (const [x, y] of building.cells) built.set(`${x},${y}`, building.owner);
+        }
+        const cells = ghost.cells.map(c => c.split(',').map(Number));
+        if (ghost.cells.some(c => built.has(c))) return _('These fields are already built on');
+        const letters = { steppe: '.', forest: 'F', river: 'R', mountain: 'MGS' };
+        const wrong = cells.some(([x, y]) => {
+            const terrain = this.gamedatas.map[y][x];
+            // forest may count as steppe for the owner of a forestry building
+            return !letters[def.terrain].includes(terrain) && !(def.terrain === 'steppe' && terrain === 'F');
+        });
+        if (wrong) return _('Wrong terrain for this building');
+        const me = this.bga.players.getCurrentPlayerId();
+        const owns = [...built.values()].includes(me);
+        const touches = cells.some(([x, y]) => [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => built.get(`${x + dx},${y + dy}`) === me));
+        if (!def.wagon && owns && !touches) return _('Must share an edge with one of your buildings');
+        return _('A building rule of this card is not met here');
     }
 
     /** top edge of a card: name and the build bonus or farm symbols */
@@ -499,10 +600,9 @@ export class Game {
      */
     renderTrack() {
         const players = Object.entries(this.public.players);
-        const markers = filter => players.filter(([, p]) => filter(p)).map(([id]) =>
-            `<i style="background:#${this.gamedatas.players[id].color}" title="${this.gamedatas.players[id].name}"></i>`).join('');
+        const markers = filter => players.filter(([, p]) => filter(p)).map(([id]) => this.markHtml(id)).join('');
         const space = (column, row, kind, label, content) =>
-            `<div class="gw_space${kind}" style="grid-column:${column};grid-row:${row}"><span>${label}</span><div>${content}</div></div>`;
+            `<div class="gw_space${kind}" style="--gw-c:${column};--gw-r:${row}"><span>${label}</span><div>${content}</div></div>`;
 
         const spaces = [0, 1].map(half => space(half ? 1 : 2, half ? 11 : 1, ' gw_space_start', _('Start'),
             markers(p => p.track < 0 && p.start === half)));

@@ -5,10 +5,16 @@
  * See http://en.boardgamearena.com/#!doc/Studio for more information.
  */
 
-#gw_info { font-weight: bold; margin-bottom: 4px; text-align: center; }
-/* board on the left, cards on the right; the side moves below on narrow screens */
-#gw_layout { display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-start; gap: 12px; }
-#gw_side { flex: 0 1 440px; min-width: 290px; }
+#gw_top { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 4px 16px; min-height: 40px; }
+#gw_info { font-weight: bold; }
+#gw_nudge { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px; }
+#gw_nudge .gw_tool { position: static; }
+.gw_reason { color: #a00; font-weight: bold; background: rgba(255, 255, 255, .85); border-radius: 4px; padding: 2px 6px; }
+#gw_jump { display: flex; gap: 4px; }
+#gw_jump button { min-height: 32px; padding: 0 10px; border: 1px solid rgba(0, 0, 0, .3); border-radius: 4px; background: rgba(255, 255, 255, .7); color: #222; cursor: pointer; }
+/* board on the left, cards on the right */
+#gw_layout { display: flex; justify-content: center; align-items: flex-start; gap: 12px; }
+#gw_side { flex: 1 1 290px; min-width: 290px; max-width: 440px; }
 #gw_cards .gw_zone { margin-bottom: 8px; }
 .gw_zone h4, .gw_display h4 { margin: 4px 0; }
 .gw_card, .gw_played_card {
@@ -20,12 +26,12 @@
 .gw_card.gw_selected { border-color: #000; box-shadow: 0 0 6px 2px #fff; }
 .gw_title {
     display: flex; justify-content: space-between; align-items: center; gap: 2px;
-    width: 100%; height: 22px; box-sizing: border-box; padding: 0 4px; font-size: 12px; white-space: nowrap;
+    width: 100%; height: 22px; box-sizing: border-box; padding: 0 3px; font-size: 11px; white-space: nowrap;
 }
 .gw_title > span:first-child { overflow: hidden; text-overflow: ellipsis; }
 .gw_symbols em {
-    display: inline-block; width: 18px; height: 18px; margin-left: 1px; border: 1px solid #fff; border-radius: 3px;
-    font-style: normal; font-size: 12px; line-height: 16px; text-align: center; vertical-align: middle;
+    display: inline-block; width: 16px; height: 16px; margin-left: 1px; border: 1px solid #fff; border-radius: 3px;
+    font-style: normal; font-size: 10px; line-height: 14px; text-align: center; vertical-align: middle;
 }
 .gw_symbols em.gw_farm_symbol { background: #fff; }
 
@@ -47,23 +53,25 @@
 .gw_type_mine { background: #8b8f94; color: #fff; }
 .gw_type_order { background: #d9c7a8; color: #222; }
 
-/* room for the placement buttons around tiles at the edge */
-#gw_map_scroll { flex: 0 1 auto; min-width: 0; overflow: auto; }
-#gw_map_area { position: relative; width: max-content; margin: 34px; }
+/* the placement buttons may stick out of the map */
+#gw_map_scroll { flex: 0 0 auto; }
+#gw_map_area { position: relative; width: max-content; margin: 20px; z-index: 1; }
 #gw_menu { position: absolute; inset: 0; pointer-events: none; }
 .gw_place_tool { position: absolute; }
 .gw_tool {
-    position: absolute; width: 30px; height: 30px; padding: 0; border-radius: 50%;
+    position: absolute; width: 40px; height: 40px; padding: 0; border-radius: 50%;
     border: 1px solid #333; background: #ddd; color: #222; font-size: 18px; line-height: 1;
-    cursor: pointer; pointer-events: auto; box-shadow: 0 1px 4px rgba(0, 0, 0, .5);
+    cursor: pointer; pointer-events: auto; box-shadow: 0 1px 4px rgba(0, 0, 0, .5); font-size: 22px;
 }
 .gw_tool:hover { background: gold; }
 .gw_tool:disabled { background: #999; color: #555; cursor: default; }
 .gw_tool_ccw { right: 100%; bottom: 100%; }
 .gw_tool_cw { left: 100%; bottom: 100%; }
-.gw_tool_flip { left: calc(50% - 15px); bottom: calc(100% + 4px); }
+.gw_tool_flip { left: calc(50% - 20px); bottom: calc(100% + 4px); }
 .gw_tool_cancel { right: 100%; top: 100%; }
-.gw_tool_ok { left: 100%; top: 100%; }
+/* BGA colours: blue goes on, red cancels */
+.gw_tool_ok { left: 100%; top: 100%; background: #4871b6; color: #fff; }
+.gw_tool_cancel { background: #c0392b; color: #fff; }
 #gw_map { --gw-cell: 26px; display: grid; gap: 1px; width: max-content; background: #6b5a41; border: 1px solid #6b5a41; }
 .gw_cell { width: var(--gw-cell); height: var(--gw-cell); position: relative; box-sizing: border-box; }
 .gw_t_steppe { background: #ead9ad; }
@@ -71,7 +79,7 @@
 .gw_t_river { background: #8cc6e6; }
 .gw_t_mountain { background: #c9c9c9; }
 .gw_t_gold { background: radial-gradient(circle, #e0a800 30%, #c9c9c9 32%); }
-.gw_t_silver { background: radial-gradient(circle, #fff 30%, #c9c9c9 32%); }
+.gw_t_silver { background: radial-gradient(circle, #555 30%, #c9c9c9 32%); }
 .gw_cell.gw_built { box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .45); }
 .gw_cell.gw_type_city { background: #4a86c5; }
 .gw_cell.gw_type_farm { background: #e8c547; }
@@ -79,7 +87,14 @@
 .gw_cell.gw_type_lumber { background: #8a9a2b; }
 .gw_cell.gw_type_mine { background: #8b8f94; }
 .gw_cell.gw_type_order { background: #d9c7a8; }
-.gw_cell i { position: absolute; inset: 6px; border-radius: 2px; border: 1px solid #fff; }
+/* player markers: the outline is drawn on the outer element because clip-path cuts off filters */
+.gw_mark { display: inline-block; width: 14px; height: 14px; vertical-align: middle; filter: drop-shadow(0 0 1px #fff) drop-shadow(0 0 1px #000); }
+.gw_mark s { display: block; width: 100%; height: 100%; }
+.gw_p0 s { clip-path: polygon(50% 0, 100% 40%, 100% 100%, 0 100%, 0 40%); }
+.gw_p1 s { clip-path: circle(50%); }
+.gw_p2 s { clip-path: polygon(50% 0, 100% 100%, 0 100%); }
+.gw_p3 s { clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); }
+.gw_cell .gw_mark { position: absolute; inset: 18%; width: auto; height: auto; }
 .gw_cell.gw_legal { cursor: pointer; box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .85); }
 .gw_cell.gw_ghost { background: #333; }
 .gw_cell.gw_ghost_bad { background: rgba(190, 20, 20, .75); }
@@ -90,17 +105,32 @@
 }
 
 /* money track */
-#gw_track { display: grid; grid-template-columns: repeat(2, 42px); grid-auto-rows: 44px; gap: 2px; margin-top: 34px; padding: 4px; background: #5a4630; border-radius: 6px; }
+#gw_track { display: grid; grid-template-columns: repeat(2, 42px); grid-auto-rows: 42px; gap: 2px; margin-top: 20px; padding: 4px; background: #5a4630; border-radius: 6px; }
 /* the board and the upright track stay together */
 #gw_board { display: flex; align-items: flex-start; flex: 0 1 auto; min-width: 0; max-width: 100%; }
-.gw_space { padding: 2px 0; background: #f2e8cf; color: #222; border-radius: 4px; text-align: center; font-size: 12px; }
+.gw_space { grid-column: var(--gw-c); grid-row: var(--gw-r); padding: 2px 0; background: #f2e8cf; color: #222; border-radius: 4px; text-align: center; font-size: 12px; }
 .gw_space_ten { background: #5b8fc0; color: #fff; }
 .gw_space_start { background: #a08a6c; color: #fff; }
 .gw_space div { display: flex; flex-wrap: wrap; justify-content: center; gap: 1px; margin-top: 2px; }
-/* a little house in the player colour */
-.gw_space i { width: 14px; height: 14px; clip-path: polygon(50% 0, 100% 40%, 100% 100%, 0 100%, 0 40%); filter: drop-shadow(0 0 1px #fff) drop-shadow(0 0 1px #000); }
 .gw_tooltip { max-width: 280px; }
 .gw_tooltip ul { margin: 4px 0 0; padding-left: 18px; }
+
+/* on phones the map is far below the status line: the arrows stay at the bottom of the screen */
+#gw_top.gw_narrow #gw_nudge:not(:empty) {
+    position: fixed; left: 0; right: 0; bottom: 8px; z-index: 100; padding: 6px;
+    background: rgba(0, 0, 0, .55); border-radius: 8px;
+}
+
+/* phones: cards first, then the scrollable map, the track lying below it, then everybody's buildings */
+#gw_layout.gw_narrow { flex-direction: column; align-items: stretch; }
+.gw_narrow #gw_side { display: contents; }
+.gw_narrow #gw_cards { order: 1; }
+.gw_narrow #gw_board { order: 2; flex-direction: column; align-items: stretch; }
+.gw_narrow #gw_played { order: 3; }
+.gw_narrow #gw_map_scroll { max-width: 100%; max-height: 70vh; overflow: auto; }
+.gw_narrow #gw_map_area { margin: 44px; }
+.gw_narrow #gw_track { grid-template-columns: repeat(11, minmax(0, 1fr)); margin-top: 8px; }
+.gw_narrow .gw_space { grid-column: var(--gw-r); grid-row: var(--gw-c); font-size: 10px; }
 
 /* dark mode: the game material keeps its colours, only outlines need more contrast */
 html[data-theme="dark"] .gw_card.gw_selected { border-color: gold; box-shadow: 0 0 6px 2px gold; }
