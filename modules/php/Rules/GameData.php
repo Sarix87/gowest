@@ -237,7 +237,7 @@ final class GameData
             'FFFFF.......RR.....FF',
             'FFFFF.......R.....FFF',
             'FFF.........R....FFFF',
-            'FF.........RR....FFFF',
+            'FF........RRR....FFFF',
             'RRRR...RRRR......SGSF',
             'SGSRRRRR.........GMSS',
             'SMGSGFFF.........SSGM',
