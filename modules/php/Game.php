@@ -499,6 +499,7 @@ class Game extends \Bga\GameFramework\Table
                 'owner' => (int) $r['player_id'],
                 'type' => $this->def($r['card_key'])->type,
                 'key' => $r['card_key'],
+                'orientation' => (int) $r['orientation'],
                 'cells' => $this->toBuilding($r)->cells,
                 'river' => $this->toBuilding($r)->riverCells,
             ], $this->buildingRows()),

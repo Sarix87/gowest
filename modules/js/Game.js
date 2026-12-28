@@ -30,6 +30,23 @@ const ICONS = ['steppe', 'forest', 'mountain', 'river', 'city', 'lumber', 'mine'
     'fur', 'fish', 'potato', 'apple', 'grape', 'cow', 'spice', 'sugar', 'coffee', 'wheat',
     'steppe_star', 'forest_star', 'mountain_star'];
 
+// tiles.webp: card key -> [x, y, width, height, recess x, recess y] in fields, as printed
+// (orientation 0); generated together with the sheet by doc/make_tiles.py
+const TILE_SHEET = [16, 15.5];
+const TILES = {"railroad":[0,0,1,5,0.5,0.49],"telegraph":[1.125,0,1,5,0.5,0.49],"canals":[2.25,0,1,4,0.5,0.49],"barbed_wire":[3.375,0,1,4,0.5,0.49],"forester_hook":[4.5,0,3,3,1.5,0.49],"lumberjack_hook":[4.5,0,3,3,1.5,0.49],"logdriver_hook":[4.5,0,3,3,1.5,0.49],"forester_zigzag":[7.625,0,3,3,0.49,0.49],"lumberjack_zigzag":[7.625,0,3,3,0.49,0.49],"logdriver_zigzag":[7.625,0,3,3,0.49,0.49],"orchard":[10.75,0,3,3,0.49,0.49],"vineyard":[10.75,0,3,3,0.49,0.49],"spices":[10.75,0,3,3,0.49,0.49],"ranch":[0,5.125,3,3,2.01,1.0],"wheat":[0,5.125,3,3,2.01,1.0],"tailor_tee":[3.125,5.125,2,3,0.49,0.49],"smelter_tee":[3.125,5.125,2,3,0.49,0.49],"blacksmith_tee":[3.125,5.125,2,3,0.49,0.49],"bakery_tee":[3.125,5.125,2,3,0.49,0.49],"silos_tee":[3.125,5.125,2,3,0.49,0.49],"butcher_tee":[3.125,5.125,2,3,0.49,0.49],"tailor_skew":[5.25,5.125,2,3,1.51,0.49],"carpenter_skew":[5.25,5.125,2,3,1.51,0.49],"toolmaker_skew":[5.25,5.125,2,3,1.51,0.49],"joinery_skew":[5.25,5.125,2,3,1.51,0.49],"smelter_skew":[5.25,5.125,2,3,1.51,0.49],"butcher_skew":[5.25,5.125,2,3,1.51,0.49],"carpenter_ell":[7.375,5.125,2,3,0.49,0.49],"toolmaker_ell":[7.375,5.125,2,3,0.49,0.49],"joinery_ell":[7.375,5.125,2,3,0.49,0.49],"blacksmith_ell":[7.375,5.125,2,3,0.49,0.49],"bakery_ell":[7.375,5.125,2,3,0.49,0.49],"silos_ell":[7.375,5.125,2,3,0.49,0.49],"forester_bulk":[9.5,5.125,2,3,0.49,0.49],"lumberjack_bulk":[9.5,5.125,2,3,0.49,0.49],"logdriver_bulk":[9.5,5.125,2,3,0.49,0.49],"potatoes":[11.625,5.125,2,3,1.01,0.87],"sugar":[11.625,5.125,2,3,1.01,0.87],"coffee":[11.625,5.125,2,3,1.01,0.87],"goldmine_tee":[13.75,5.125,2,3,0.49,0.49],"silvermine_tee":[13.75,5.125,2,3,0.49,0.49],"goldmine_ell":[0,8.25,2,3,0.49,0.49],"silvermine_ell":[0,8.25,2,3,0.49,0.49],"panner_ell":[0,8.25,2,3,0.49,0.49],"goldmine_skew":[2.125,8.25,2,3,1.51,0.49],"silvermine_skew":[2.125,8.25,2,3,1.51,0.49],"panner_skew":[2.125,8.25,2,3,1.51,0.49],"house_line3_lumber":[4.25,8.25,1,3,0.5,0.49],"house_line3_mine":[4.25,8.25,1,3,0.5,0.49],"house_line3_farm":[4.25,8.25,1,3,0.5,0.49],"house_line3_production":[4.25,8.25,1,3,0.5,0.49],"bridge":[5.375,8.25,1,3,0.5,0.49],"sawmill":[6.5,8.25,1,3,0.5,0.49],"mine_cart":[7.625,8.25,1,3,0.5,0.49],"airfield":[8.75,8.25,1,3,0.5,0.49],"kontor":[9.875,8.25,2,2,0.49,0.49],"house_corner_lumber":[12.0,8.25,2,2,1.48,0.49],"house_corner_mine":[12.0,8.25,2,2,1.48,0.49],"house_corner_farm":[12.0,8.25,2,2,1.48,0.49],"house_corner_production":[12.0,8.25,2,2,1.48,0.49],"hunter":[0,11.375,2,2,0.49,1.51],"fisherman":[0,11.375,2,2,0.49,1.51],"oil_fields":[2.125,11.375,2,2,0.49,0.49],"military_fort":[4.25,11.375,2,2,0.49,0.49],"capitol":[6.375,11.375,2,2,0.49,0.49],"town_center":[8.5,11.375,2,2,0.49,0.49],"church":[10.625,11.375,1,2,0.5,0.49],"bank":[10.625,11.375,1,2,0.5,0.49],"sheriff":[10.625,11.375,1,2,0.5,0.49],"market":[10.625,11.375,1,2,0.5,0.49],"store":[10.625,11.375,1,2,0.5,0.49],"saloon":[10.625,11.375,1,2,0.5,0.49],"water_mill":[11.75,11.375,1,2,0.5,0.49],"doctor":[12.875,11.375,1,2,0.5,0.49],"steamboat":[14.0,11.375,1,2,0.5,0.49],"harbor":[0,13.5,1,2,0.5,0.49],"movie_theater":[1.125,13.5,1,2,0.5,0.49],"trading_post":[2.25,13.5,1,2,0.5,0.49],"postal_service":[3.375,13.5,1,2,0.5,0.49],"dynamite":[4.5,13.5,1,2,0.5,0.49],"bandit_camp":[5.625,13.5,1,2,0.5,0.49],"construction_company":[6.75,13.5,1,2,0.5,0.49],"power_plant":[7.875,13.5,1,2,0.5,0.49],"newspaper":[9.0,13.5,1,2,0.5,0.49]};
+
+// player pieces (SVG paths): house, cylinder, pyramid, double pyramid
+const MARKERS = [
+    { body: 'M2 12 8.5 5 15.5 2 22 9V18.5L15 22H2Z', shade: 'M15 12 22 9V18.5L15 22Z',
+        light: 'M8.5 5 15.5 2 22 9 15 12Z', edges: 'M8.5 5 15 12V22M15 12 22 9' },
+    { body: 'M3 7C3 4.2 7 2 12 2S21 4.2 21 7V17C21 19.8 17 22 12 22S3 19.8 3 17Z', shade: 'M14 11.9C18 11.6 21 9.5 21 7V17C21 19.5 18 21.6 14 21.9Z',
+        light: 'M3 7C3 4.2 7 2 12 2S21 4.2 21 7 17 12 12 12 3 9.8 3 7Z', edges: 'M3 7C3 9.8 7 12 12 12S21 9.8 21 7' },
+    { body: 'M12 1.5 23 18 14 22.5 1 18Z', shade: 'M12 1.5 23 18 14 22.5Z',
+        light: 'M12 1.5 14 22.5 1 18Z', edges: 'M12 1.5 14 22.5' },
+    { body: 'M12 1 22 12 12 23 2 12Z', shade: 'M12 15 22 12 12 23Z',
+        light: 'M12 1 12 15 2 12Z', edges: 'M2 12 12 15 22 12M12 1V23' },
+];
+
 /** background-position of a tile in a sprite sheet */
 const spritePosition = (index, columns, rows) =>
     `${(index % columns) * 100 / (columns - 1)}% ${Math.floor(index / columns) * 100 / (rows - 1)}%`;
@@ -234,9 +251,9 @@ export class Game {
                     <div id="gw_played"></div>
                 </div>
             </div>`);
-        // every player gets a shape as well, so that nobody depends on the colour (p0 = own colour order)
+        // every player gets an own shape as well, so that nobody depends on the colour
         this.shapes = {};
-        Object.keys(gamedatas.players).forEach((id, i) => this.shapes[id] = i % 4);
+        Object.keys(gamedatas.players).forEach((id, i) => this.shapes[id] = i % MARKERS.length);
         document.getElementById('gw_jump').addEventListener('click', e => {
             const target = e.target.closest('[data-jump]')?.dataset.jump;
             if (target) document.getElementById(target).scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -449,10 +466,42 @@ export class Game {
         document.getElementById('gw_map').style.setProperty('--gw-cell', this.cell + 'px');
     }
 
-    /** a player marker: colour and shape */
+    /** a player marker: a wooden piece in the player colour, with an own shape for every player */
     markHtml(playerId) {
         const player = this.gamedatas.players[playerId];
-        return `<i class="gw_mark gw_p${this.shapes[playerId]}" title="${player.name}"><s style="background:#${player.color}"></s></i>`;
+        const shape = MARKERS[this.shapes[playerId]];
+        // light and shade lie on top of the colour
+        return `<i class="gw_mark" title="${player.name}"><svg viewBox="0 0 24 24" aria-hidden="true">
+            <path fill="#${player.color}" d="${shape.body}"/>
+            <path fill="#000" opacity=".35" d="${shape.shade}"/>
+            <path fill="#fff" opacity=".35" d="${shape.light}"/>
+            <path fill="none" stroke="#000" stroke-opacity=".6" stroke-linejoin="round" d="${shape.body}${shape.edges}"/>
+        </svg></i>`;
+    }
+
+    /**
+     * A tile lying on the map, turned (and flipped) like the card shape, with the owner's marker in its recess.
+     */
+    tileHtml(cardKey, x, y, orientation, owner, kind = '') {
+        const [sheetX, sheetY, width, height, recessX, recessY] = TILES[cardKey];
+        const turns = orientation % 4;
+        // fields with 1px gap
+        const step = this.cell + 1;
+        const px = v => `${v * step}px`;
+        const [w, h] = turns % 2 ? [height, width] : [width, height];
+        // the recess takes the same way as the fields (Shape::orient)
+        let [mx, my] = [orientation >= 4 ? width - recessX : recessX, recessY];
+        for (let i = 0, rows = height, columns = width; i < turns; i++) {
+            [mx, my] = [rows - my, mx];
+            [rows, columns] = [columns, rows];
+        }
+        const art = `left:${(w - width) * step / 2}px;top:${(h - height) * step / 2}px;width:${width * step - 1}px;height:${height * step - 1}px;`
+            + `background-size:${px(TILE_SHEET[0])} ${px(TILE_SHEET[1])};background-position:${px(-sheetX)} ${px(-sheetY)};`
+            + `transform:rotate(${turns * 90}deg)${orientation >= 4 ? ' scaleX(-1)' : ''}`;
+        return `<div class="gw_tile ${kind}" style="left:${px(x)};top:${px(y)};width:${w * step - 1}px;height:${h * step - 1}px">
+            <div class="gw_tile_art" style="${art}"></div>
+            ${owner === null ? '' : `<div class="gw_recess" style="left:${px(mx - .5)};top:${px(my - .5)};width:${this.cell}px;height:${this.cell}px">${this.markHtml(owner)}</div>`}
+        </div>`;
     }
 
     render() {
@@ -486,7 +535,7 @@ export class Game {
         const river = new Set(view.buildings.flatMap(b => b.river.map(([x, y]) => `${x},${y}`)));
         const built = {};
         for (const building of view.buildings) {
-            building.cells.forEach(([x, y], i) => built[`${x},${y}`] = { building, marker: i === 0 });
+            building.cells.forEach(([x, y]) => built[`${x},${y}`] = building);
         }
         const map = document.getElementById('gw_map');
         // the printed board as background; its grid matches the fields
@@ -496,17 +545,20 @@ export class Game {
             const key = `${x},${y}`;
             const entry = built[key];
             const classes = ['gw_cell', 'gw_t_' + { '.': 'steppe', F: 'forest', R: 'river', M: 'mountain', G: 'gold', S: 'silver' }[terrain]];
-            if (entry) classes.push('gw_built', 'gw_type_' + entry.building.type);
+            if (entry) classes.push('gw_built');
             if (legalCells.has(key)) classes.push('gw_legal');
             // buildings stay bright; the placed tile as well
             if (placing && !entry && !ghost.has(key) && !placing.buildable.has(key)) classes.push('gw_blocked');
             if (ghost.has(key)) classes.push(placing.ghost.legal ? 'gw_ghost' : 'gw_ghost_bad');
             if (placing?.ghost?.grip === key) classes.push('gw_grip');
             if (river.has(key) || ghostRiver.has(key)) classes.push('gw_canal');
-            const marker = entry?.marker ? this.markHtml(entry.building.owner) : '';
-            const title = entry ? ` title="${_(gamedatas.defs[entry.building.key].name)}"` : '';
-            return `<div class="${classes.join(' ')}" data-x="${x}" data-y="${y}"${title}>${marker}</div>`;
-        }).join('')).join('');
+            const title = entry ? ` title="${_(gamedatas.defs[entry.key].name)}"` : '';
+            return `<div class="${classes.join(' ')}" data-x="${x}" data-y="${y}"${title}></div>`;
+        }).join('')).join('')
+            + view.buildings.map(b => this.tileHtml(b.key, Math.min(...b.cells.map(c => c[0])), Math.min(...b.cells.map(c => c[1])), b.orientation, b.owner)).join('')
+            // the tile being placed
+            + (placing?.ghost ? this.tileHtml(this.placingKey(), placing.ghost.x, placing.ghost.y, this.orientation, null,
+                placing.ghost.legal ? 'gw_tile_ghost' : 'gw_tile_bad') : '');
 
         this.renderMenu(placing?.ghost);
         this.renderNudge(placing);

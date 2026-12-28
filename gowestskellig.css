@@ -74,7 +74,7 @@
 /* BGA colours: blue goes on, red cancels */
 .gw_tool_ok { left: 100%; top: 100%; background: #4871b6; color: #fff; }
 .gw_tool_cancel { background: #c0392b; color: #fff; }
-#gw_map { --gw-cell: 26px; display: grid; gap: 1px; width: max-content; background: #6b5a41; border: 1px solid #6b5a41; }
+#gw_map { --gw-cell: 26px; position: relative; display: grid; gap: 1px; width: max-content; background: #6b5a41; border: 1px solid #6b5a41; }
 .gw_cell { width: var(--gw-cell); height: var(--gw-cell); position: relative; box-sizing: border-box; }
 .gw_t_steppe { background: #ead9ad; }
 .gw_t_forest { background: #4f7d46; }
@@ -82,39 +82,35 @@
 .gw_t_mountain { background: #c9c9c9; }
 .gw_t_gold { background: radial-gradient(circle, #e0a800 30%, #c9c9c9 32%); }
 .gw_t_silver { background: radial-gradient(circle, #555 30%, #c9c9c9 32%); }
-.gw_cell.gw_built { box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .45); }
 /* fields the selected card cannot cover in any position */
 .gw_cell.gw_blocked { filter: brightness(.5) saturate(.6); }
 /* canal fields count as river */
 .gw_cell.gw_canal { box-shadow: inset 0 0 0 3px #4ba3d6; }
-.gw_cell.gw_type_city { background: #4a86c5; }
-.gw_cell.gw_type_farm { background: #e8c547; }
-.gw_cell.gw_type_production { background: #c0493b; }
-.gw_cell.gw_type_lumber { background: #8a9a2b; }
-.gw_cell.gw_type_mine { background: #8b8f94; }
-.gw_cell.gw_type_order { background: #d9c7a8; }
 /* the printed board lies behind the fields; only empty fields are see-through */
 #gw_map.gw_board_art { background-size: calc(100% + 1px) calc(100% + 1px); }
 #gw_map.gw_board_21 { background-image: url('img/board/map21.webp'); }
 #gw_map.gw_board_23 { background-image: url('img/board/map23.webp'); }
 #gw_map.gw_board_25 { background-image: url('img/board/map25.webp'); }
-#gw_map.gw_board_art .gw_cell:not(.gw_built):not(.gw_ghost):not(.gw_ghost_bad):not(.gw_blocked) { background: transparent; }
-#gw_map.gw_board_art .gw_cell.gw_blocked:not(.gw_built):not(.gw_ghost):not(.gw_ghost_bad) { background: rgba(0, 0, 0, .5); filter: none; }
+#gw_map.gw_board_art .gw_cell:not(.gw_ghost):not(.gw_ghost_bad):not(.gw_blocked) { background: transparent; }
+#gw_map.gw_board_art .gw_cell.gw_blocked:not(.gw_ghost):not(.gw_ghost_bad) { background: rgba(0, 0, 0, .5); filter: none; }
 #gw_map.gw_board_art .gw_cell.gw_legal:not(.gw_canal) { box-shadow: inset 0 0 0 2px #fff, inset 0 0 0 3px rgba(0, 0, 0, .45); }
-/* player markers: the outline is drawn on the outer element because clip-path cuts off filters */
-.gw_mark { display: inline-block; width: 14px; height: 14px; vertical-align: middle; filter: drop-shadow(0 0 1px #fff) drop-shadow(0 0 1px #000); }
-.gw_mark s { display: block; width: 100%; height: 100%; }
-.gw_p0 s { clip-path: polygon(50% 0, 100% 40%, 100% 100%, 0 100%, 0 40%); }
-.gw_p1 s { clip-path: circle(50%); }
-.gw_p2 s { clip-path: polygon(50% 0, 100% 100%, 0 100%); }
-.gw_p3 s { clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); }
-.gw_cell .gw_mark { position: absolute; inset: 18%; width: auto; height: auto; }
+/* player markers: wooden pieces; the light edge keeps them visible on any ground */
+.gw_mark { display: inline-block; width: 18px; height: 18px; vertical-align: middle; filter: drop-shadow(0 0 1px #fff) drop-shadow(1px 1px 1px #000); }
+.gw_mark svg { display: block; width: 100%; height: 100%; }
+/* building tiles lie on the fields; clicks go through to the fields */
+.gw_tile { position: absolute; z-index: 1; pointer-events: none; filter: drop-shadow(1px 2px 2px rgba(0, 0, 0, .6)); }
+.gw_tile_art { position: absolute; background-image: url('img/tiles.webp'); }
+.gw_tile_ghost { opacity: .85; }
+.gw_tile_bad .gw_tile_art { opacity: .4; filter: grayscale(1); }
+.gw_recess { position: absolute; display: flex; align-items: center; justify-content: center; }
+.gw_recess::before { content: ''; position: absolute; inset: 14%; border-radius: 12%; background: rgba(0, 0, 0, .5); }
+.gw_recess .gw_mark { position: relative; width: 82%; height: 82%; }
 .gw_cell.gw_legal { cursor: pointer; box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .85); }
 .gw_cell.gw_ghost { background: #333; }
 .gw_cell.gw_ghost_bad { background: rgba(190, 20, 20, .75); }
 /* the cell of the tile that lies on the tapped field */
 .gw_cell.gw_grip::after {
-    content: ''; position: absolute; inset: 6px; border-radius: 50%;
+    content: ''; position: absolute; z-index: 2; inset: 6px; border-radius: 50%;
     background: #fff; border: 3px solid gold;
 }
 
