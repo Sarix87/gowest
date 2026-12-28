@@ -6,12 +6,12 @@
  */
 
 /**
- * Go West (Skellig Games) - client. Card names, shapes and the map are placeholders.
+ * Go West (Skellig Games) - client. Card graphics are still missing; order cards are a placeholder.
  */
 
 // placeholders until the real card graphics exist
 const TYPE_SYMBOLS = { lumber: '🪓', mine: '⛏', farm: '🔱', production: '⚙', city: '🏠' };
-const FARM_SYMBOLS = { apple: '🍎', cow: '🐄', fish: '🐟', grape: '🍇', wheat: '🌾' };
+const FARM_SYMBOLS = { fur: '🦌', fish: '🐟', potato: '🥔', apple: '🍎', grape: '🍇', cow: '🐄', spice: '🌶', sugar: '🧂', coffee: '☕', wheat: '🌾' };
 
 /** Base class: redraws the game area whenever the state or the activation changes. */
 class State {
@@ -439,14 +439,20 @@ export class Game {
     /** what the card requires and pays */
     tooltipHtml(cardKey) {
         const def = this.gamedatas.defs[cardKey];
-        const types = { lumber: _('lumber'), mine: _('mine'), farm: _('farm'), production: _('production'), city: _('city'), order: _('order') };
+        const types = { lumber: _('forestry'), mine: _('mine'), farm: _('farm'), production: _('production'), city: _('town'), order: _('order') };
         const terrains = { steppe: _('steppe'), forest: _('forest'), mountain: _('mountain'), river: _('river') };
-        const farms = { apple: _('apple'), cow: _('cattle'), fish: _('fish'), grape: _('grapes'), wheat: _('wheat') };
+        const farms = {
+            fur: _('fur'), fish: _('fish'), potato: _('potatoes'), apple: _('apples'), grape: _('grapes'),
+            cow: _('cattle'), spice: _('spices'), sugar: _('sugar'), coffee: _('coffee'), wheat: _('wheat'),
+        };
         const fill = (text, values) => text.replace(/\$\{(\w+)\}/g, (match, key) => values[key]);
         const lines = [fill(_('Build on: ${terrain}'), { terrain: terrains[def.terrain] })];
         lines.push(def.wagon ? _('Need not touch your own buildings') : _('Must share an edge with one of your buildings'));
         for (const [terrain, count] of Object.entries(def.needsTerrain)) {
             lines.push(fill(_('Must border on ${count} free ${terrain} field(s)'), { count, terrain: terrains[terrain] }));
+        }
+        for (const terrain of def.forbidsTerrain) {
+            lines.push(fill(_('Must not border on ${terrain}'), { terrain: terrains[terrain] }));
         }
         for (const type of def.needsType) {
             lines.push(fill(_('Must border on a ${type} building'), { type: types[type] }));
@@ -458,12 +464,21 @@ export class Game {
         const rule = def.scoring;
         if (rule.kind === 'fixed_plus_terrain') {
             lines.push(fill(_('Pays ${base} $, plus ${extra} $ if it borders on ${terrain}'), { ...rule, terrain: terrains[rule.terrain] }));
+        } else if (rule.kind === 'ore' && rule.river) {
+            lines.push(fill(_('Pays ${gold} $ per gold field it covers and ${river} $ per adjacent river field'), rule));
         } else if (rule.kind === 'ore') {
             lines.push(fill(_('Pays ${gold} $ per gold and ${silver} $ per silver field it covers'), rule));
+        } else if (rule.kind === 'adjacent') {
+            lines.push(fill(_('Pays ${value} $ per adjacent building'), rule));
+        } else if (rule.kind === 'area_others') {
+            lines.push(fill(_('Pays ${value} $ per other town building in its town area (max. ${max} $)'), rule));
+        } else if (rule.kind === 'sets_in_range' && rule.types.length === 1) {
+            lines.push(fill(_('Pays ${value} $ per ${types} building within range ${range} (all players)'), { ...rule, types: types[rule.types[0]] }));
         } else if (rule.kind === 'sets_in_range') {
             lines.push(fill(_('Pays ${value} $ per set of ${types} buildings within range ${range} (all players)'), { ...rule, types: rule.types.map(t => types[t]).join(' + ') }));
         } else if (rule.kind === 'area_neighbours') {
-            lines.push(fill(_('Pays ${value} $ per ${types} building bordering its city area (max. ${max} $)'), { ...rule, types: rule.types.map(t => types[t]).join(' / ') }));
+            const counted = rule.types.length > 2 ? _('other') : rule.types.map(t => types[t]).join(' / ');
+            lines.push(fill(_('Pays ${value} $ per ${types} building bordering its town area (max. ${max} $)'), { ...rule, types: counted }));
         }
         if (def.farmSymbol) {
             lines.push(fill(_('Farm symbol: ${symbol}. A set of 1-7 different symbols pays 5/6/7/8/10/12/15 $'), { symbol: farms[def.farmSymbol] }));

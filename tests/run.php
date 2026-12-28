@@ -4,7 +4,7 @@
 
 declare(strict_types=1);
 
-use Bga\Games\GoWestSkellig\Rules\{Board, Building, CardDef, FarmSets, GameMap, Geometry, Placement, PlaceholderData, Scoring, Shape};
+use Bga\Games\GoWestSkellig\Rules\{Board, Building, CardDef, FarmSets, GameMap, Geometry, Placement, GameData, Scoring, Shape};
 
 spl_autoload_register(function (string $class): void {
     require __DIR__ . '/../modules/php/' . str_replace(['Bga\\Games\\GoWestSkellig\\', '\\'], ['', '/'], $class) . '.php';
@@ -169,12 +169,46 @@ $bakery = new CardDef('bakery', Building::PRODUCTION, rect(0, 0), GameMap::STEPP
 check('p10 bonus for a mine', 3, Scoring::buildBonus([$bank, $tools, $bakery], Building::MINE));
 check('p10 bonus for a farm', 2, Scoring::buildBonus([$bank, $tools, $bakery], Building::FARM));
 
-// --- placeholder data is usable ---
-foreach ([2 => 21, 3 => 23, 4 => 25] as $players => $size) {
-    check("map size for $players players", $size, PlaceholderData::map($size)->size);
+// --- new kinds of scoring ---
+$cards = GameData::cards();
+$me = building(Building::CITY, rect(5, 5, 1, 2));
+$around = [building(Building::CITY, rect(6, 5), 2), building(Building::FARM, rect(7, 5)), building(Building::MINE, rect(4, 5)), building(Building::LUMBER, rect(4, 4))];
+$board = new Board(map(), [$me, ...$around]);
+check('house: adjacent buildings, no diagonals', 4, Scoring::card($board, $cards['house_corner_mine'], $me));
+check('sheriff: other town buildings of the area', 2, Scoring::card($board, $cards['sheriff'], $me));
+check('church: non-town buildings at the town area', 4, Scoring::card($board, $cards['church'], $me));
+
+$panner = building(Building::MINE, rect(2, 2));
+$board = new Board(map(['G' => [[2, 2]], 'R' => [[3, 2], [3, 3], [2, 3]]]), [$panner]);
+check('gold panner: gold plus every adjacent river cell', 6, Scoring::card($board, $cards['panner_ell'], $panner));
+$mine = building(Building::MINE, rect(0, 0, 2));
+check('silver mine values', 4, Scoring::card(new Board(map(['G' => [[0, 0]], 'S' => [[1, 0]]]), [$mine]), $cards['silvermine_tee'], $mine));
+
+$spice = new CardDef('s', Building::FARM, rect(0, 0), GameMap::STEPPE, wagon: true, forbidsTerrain: [GameMap::FOREST]);
+$map = map(['F' => [[3, 3]]]);
+check('spices must not border on forest', Placement::FORBIDDEN_TERRAIN, Placement::check(new Board($map), $spice, 1, 2, 3, 0));
+check('diagonal forest is fine', Placement::OK, Placement::check(new Board($map), $spice, 1, 2, 2, 0));
+check('built-over forest is fine', Placement::OK, Placement::check(new Board($map, [building(Building::LUMBER, [[3, 3]], 2)]), $spice, 1, 2, 3, 0));
+
+// --- game data ---
+check('98 building cards', 98, array_sum(GameData::buildingDeck()));
+$byType = [];
+$fields = 0;
+foreach (GameData::buildingDeck() as $key => $copies) {
+    $byType[$cards[$key]->type] = ($byType[$cards[$key]->type] ?? 0) + $copies;
+    $fields += $copies * count($cards[$key]->shape);
 }
-foreach (PlaceholderData::cards() as $key => $card) {
-    check("placeholder $key fits on the empty map", true, Placement::legalPositions(new Board(PlaceholderData::map(21)), $card, 1) !== []);
+ksort($byType);
+check('cards per type', ['city' => 26, 'farm' => 26, 'lumber' => 14, 'mine' => 14, 'production' => 18], $byType);
+check('fields of all tiles', 420, $fields);
+foreach ([20, 21, 23, 25] as $size) {
+    $map = GameData::map($size);
+    check("map size $size", $size, $map->size);
+    foreach ($cards as $key => $card) {
+        if (Placement::legalPositions(new Board($map), $card, 1) === []) {
+            check("$key fits on the empty map $size", true, false);
+        }
+    }
 }
 
 echo "$count checks, $failed failed" . PHP_EOL;

@@ -18,6 +18,7 @@ final class CardDef
      * @param list<array{int,int}> $shape
      * @param array<int,string> $cellTerrain terrain override per shape cell index (e.g. bridge)
      * @param array<string,int> $needsTerrain minimum adjacent unbuilt cells per terrain
+     * @param list<string> $forbidsTerrain terrain the tile must not border on
      * @param list<string> $needsType building types that must be adjacent
      * @param list<string> $bonus build bonus symbols (building types)
      * @param ?int $keepDistance no card of the same key within this "Umkreis"
@@ -36,6 +37,8 @@ final class CardDef
         public readonly ?string $farmSymbol = null,
         public readonly ?int $keepDistance = null,
         public readonly array $scoring = [],
+        public readonly array $forbidsTerrain = [],
+        public readonly string $name = '',
     ) {
     }
 }

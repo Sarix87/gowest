@@ -20,6 +20,7 @@ final class Placement
     public const TERRAIN = 'terrain';
     public const NOT_ADJACENT = 'not_adjacent';
     public const NEEDS_TERRAIN = 'needs_terrain';
+    public const FORBIDDEN_TERRAIN = 'forbidden_terrain';
     public const NEEDS_TYPE = 'needs_type';
     public const TOO_CLOSE = 'too_close';
 
@@ -109,6 +110,13 @@ final class Placement
             );
             if (count($found) < $minimum) {
                 return self::NEEDS_TERRAIN;
+            }
+        }
+        foreach ($card->forbidsTerrain as $terrain) {
+            foreach ($neighbours as [$x, $y]) {
+                if ($board->offersTerrain($x, $y, $terrain)) {
+                    return self::FORBIDDEN_TERRAIN;
+                }
             }
         }
         foreach ($card->needsType as $type) {

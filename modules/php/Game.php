@@ -20,7 +20,7 @@ use Bga\Games\GoWestSkellig\Rules\CardDef;
 use Bga\Games\GoWestSkellig\Rules\FarmSets;
 use Bga\Games\GoWestSkellig\Rules\GameMap;
 use Bga\Games\GoWestSkellig\Rules\Placement;
-use Bga\Games\GoWestSkellig\Rules\PlaceholderData;
+use Bga\Games\GoWestSkellig\Rules\GameData;
 use Bga\Games\GoWestSkellig\Rules\Scoring;
 use Bga\Games\GoWestSkellig\Rules\Shape;
 use Bga\Games\GoWestSkellig\States\StartDiscard;
@@ -78,7 +78,7 @@ class Game extends \Bga\GameFramework\Table
 
         $this->cards->initDb();
         $rows = [];
-        foreach (['deck' => PlaceholderData::buildingDeck(), 'orderDeck' => PlaceholderData::orderDeck()] as $location => $deck) {
+        foreach (['deck' => GameData::buildingDeck(), 'orderDeck' => GameData::orderDeck()] as $location => $deck) {
             foreach ($deck as $key => $copies) {
                 for ($i = 0; $i < $copies; $i++) {
                     $rows[] = ['location' => $location, 'cardKey' => $key];
@@ -151,6 +151,7 @@ class Game extends \Bga\GameFramework\Table
                 'terrain' => $d->terrain,
                 'wagon' => $d->wagon,
                 'needsTerrain' => $d->needsTerrain,
+                'forbidsTerrain' => $d->forbidsTerrain,
                 'needsType' => $d->needsType,
                 'keepDistance' => $d->keepDistance,
                 'scoring' => $d->scoring,
@@ -159,7 +160,7 @@ class Game extends \Bga\GameFramework\Table
                 'canon' => Placement::canonicalOrientations($d),
                 'bonus' => $d->bonus,
                 'farmSymbol' => $d->farmSymbol,
-            ], PlaceholderData::cards()),
+            ], GameData::cards()),
             'map' => $this->mapRows(),
             'public' => $this->publicView(),
         ];
@@ -179,7 +180,7 @@ class Game extends \Bga\GameFramework\Table
     /** @return list<string> */
     private function mapRows(): array
     {
-        $map = PlaceholderData::map($this->mapSize());
+        $map = GameData::map($this->mapSize());
         $rows = [];
         for ($y = 0; $y < $map->size; $y++) {
             $row = '';
@@ -198,25 +199,55 @@ class Game extends \Bga\GameFramework\Table
 
     public function def(string $key): CardDef
     {
-        return PlaceholderData::cards()[$key];
+        return GameData::cards()[$key];
     }
 
-    /** placeholder names until the real card list is available */
+    /** translatable card name */
     public function cardName(string $key): string
     {
-        return match ($key) {
-            'kontor' => clienttranslate('Kontor'),
-            'saloon' => clienttranslate('Saloon'),
-            'lumberjack' => clienttranslate('Lumberjack'),
-            'goldmine' => clienttranslate('Gold mine'),
-            'smithy' => clienttranslate('Smithy'),
-            'orchard' => clienttranslate('Orchard'),
-            'ranch' => clienttranslate('Ranch'),
-            'fishery' => clienttranslate('Fishery'),
-            'vineyard' => clienttranslate('Vineyard'),
-            'wheatfield' => clienttranslate('Wheat field'),
-            'order_demo' => clienttranslate('Order (placeholder)'),
-        };
+        $name = $this->def($key)->name;
+        return self::cardNames()[$name];
+    }
+
+    /** @return array<string,string> marks every name for translation */
+    private static function cardNames(): array
+    {
+        return [
+            'Church' => clienttranslate('Church'),
+            'Bank' => clienttranslate('Bank'),
+            'Sheriff' => clienttranslate('Sheriff'),
+            'Market' => clienttranslate('Market'),
+            'General store' => clienttranslate('General store'),
+            'Saloon' => clienttranslate('Saloon'),
+            'House' => clienttranslate('House'),
+            'Tailor' => clienttranslate('Tailor'),
+            'Carpenter' => clienttranslate('Carpenter'),
+            'Toolmaker' => clienttranslate('Toolmaker'),
+            'Joinery' => clienttranslate('Joinery'),
+            'Smelter' => clienttranslate('Smelter'),
+            'Blacksmith' => clienttranslate('Blacksmith'),
+            'Bakery' => clienttranslate('Bakery'),
+            'Silos' => clienttranslate('Silos'),
+            'Butcher' => clienttranslate('Butcher'),
+            'Hunter' => clienttranslate('Hunter'),
+            'Fisherman' => clienttranslate('Fisherman'),
+            'Potato field' => clienttranslate('Potato field'),
+            'Apple orchard' => clienttranslate('Apple orchard'),
+            'Vineyard' => clienttranslate('Vineyard'),
+            'Ranch' => clienttranslate('Ranch'),
+            'Spice farm' => clienttranslate('Spice farm'),
+            'Sugar plantation' => clienttranslate('Sugar plantation'),
+            'Coffee plantation' => clienttranslate('Coffee plantation'),
+            'Wheat field' => clienttranslate('Wheat field'),
+            'Forester' => clienttranslate('Forester'),
+            'Lumberjack' => clienttranslate('Lumberjack'),
+            'Log driver' => clienttranslate('Log driver'),
+            'Gold mine' => clienttranslate('Gold mine'),
+            'Silver mine' => clienttranslate('Silver mine'),
+            'Gold panner' => clienttranslate('Gold panner'),
+            'Trading office' => clienttranslate('Trading office'),
+            'Order (placeholder)' => clienttranslate('Order (placeholder)'),
+        ];
     }
 
     private function toBuilding(array $row): Building
@@ -233,7 +264,7 @@ class Game extends \Bga\GameFramework\Table
 
     public function board(): Board
     {
-        return new Board(PlaceholderData::map($this->mapSize()), array_map(fn (array $r) => $this->toBuilding($r), $this->buildingRows()));
+        return new Board(GameData::map($this->mapSize()), array_map(fn (array $r) => $this->toBuilding($r), $this->buildingRows()));
     }
 
     /** @return array<int, array<int, list<int>>> legal positions per card id and orientation */
