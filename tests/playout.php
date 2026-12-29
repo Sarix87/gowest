@@ -6,6 +6,7 @@ declare(strict_types=1);
 
 use Bga\GameFramework\StateType;
 use Bga\Games\GoWestSkellig\Game;
+use Bga\Games\GoWestSkellig\Rules\GameData;
 use Bga\Games\GoWestSkellig\States\StartDiscard;
 
 require __DIR__ . '/stubs.php';
@@ -95,6 +96,16 @@ function play(int $players, int $seed, int $scoreOption): array
     ensure($built === count($game->board()->buildings()), 'statistic buildings_built');
     $money = $game->bga->globals->get('money');
     ensure($game->bga->playerScore->data == $money, 'scores revealed at the end');
+    // every built farm lies in exactly one farm set
+    foreach ($game->publicView()['players'] as $id => $p) {
+        $inSets = array_merge([], ...$p['farmSets']);
+        sort($inSets);
+        $farms = array_map(fn ($c) => (int) $c->id, array_filter($p['played'], fn ($c) => GameData::cards()[$c->cardKey]->farmSymbol !== null));
+        sort($farms);
+        if ($inSets !== $farms) {
+            throw new RuntimeException("Farm sets of player $id do not match the built farms");
+        }
+    }
     foreach ($game->publicView()['final'] as $id => $p) {
         $orders = array_sum(array_column($p['orders'], 'amount'));
         ensure($p['total'] === $money[$id] && 10 * $p['tens'] + $p['track'] + $orders === $money[$id], 'final overview does not add up');

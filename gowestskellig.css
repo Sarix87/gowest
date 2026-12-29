@@ -29,6 +29,7 @@
 .gw_first { width: 1.6em; line-height: 1.6em; text-align: center; border-radius: 3px; background: #222; color: #fff; }
 .gw_art { position: relative; width: 100%; aspect-ratio: 320 / 211; border-radius: 0.3em; background-image: url('img/art.webp'); background-size: 1000% 900%; }
 .gw_art .gw_terrain { position: absolute; left: 50%; bottom: -1.2em; width: 2.4em; height: 2.4em; transform: translateX(-50%); }
+.gw_value { position: absolute; left: 0.3em; bottom: 0.3em; padding: 0.1em 0.4em; border: 1px solid #222; border-radius: 0.3em; background: #fff; color: #222; font-size: 1.3em; }
 .gw_body { flex: 1; display: flex; align-items: center; gap: 0.5em; margin-top: 0.3em; padding: 1.3em 0.4em 0.4em; border-radius: 0.3em; background: #f4f0e6; color: #222; }
 .gw_body .gw_shape { flex: none; }
 .gw_text { min-width: 0; line-height: 1.2; overflow-wrap: break-word; hyphens: auto; }
@@ -37,7 +38,15 @@
 .gw_condition { color: #9c1f1f; }
 
 #gw_played { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 8px; margin-top: 8px; }
-.gw_display { width: 140px; }
+.gw_display { flex: 1 1 100%; }
+.gw_groups { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 6px; }
+.gw_group { width: 140px; }
+.gw_group h5 { margin: 2px 0 4px; font-size: 12px; }
+.gw_bonuses { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; margin-top: 4px; }
+.gw_bonuses b { flex: 1 0 100%; }
+.gw_bonuses span { display: flex; align-items: center; gap: 2px; }
+.gw_bonuses .gw_icon { width: 20px; height: 20px; }
+.gw_bonuses .gw_none { opacity: .4; }
 .gw_stack { display: flex; flex-direction: column; }
 .gw_played_card { box-shadow: 0 -2px 3px rgba(0, 0, 0, .3); }
 /* only the top edge of the covered cards remains visible */

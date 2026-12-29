@@ -47,6 +47,9 @@ const MARKERS = [
         light: 'M12 1 12 15 2 12Z', edges: 'M2 12 12 15 22 12M12 1V23' },
 ];
 
+// what a farm card pays as the 1st, 2nd, ... symbol of its set (p. 9, as in FarmSets.php)
+const FARM_VALUES = [5, 6, 7, 8, 10, 12, 15];
+
 /** background-position of a tile in a sprite sheet */
 const spritePosition = (index, columns, rows) =>
     `${(index % columns) * 100 / (columns - 1)}% ${Math.floor(index / columns) * 100 / (rows - 1)}%`;
@@ -516,7 +519,7 @@ export class Game {
 
         const placing = this.placing();
         const cardHtml = (card, zone) => `<div class="gw_card${this.selected.has(card.id) || zone === 'pick' ? ' gw_selected' : ''}" id="gw_card_${card.id}" data-card="${card.id}" data-zone="${zone}" data-key="${card.cardKey}" data-number="${card.number ?? 0}">
-            ${this.faceHtml(card.cardKey, this.selected.has(card.id) && zone === 'hand' ? this.orientation ?? 0 : 0, card.number)}</div>`;
+            ${this.faceHtml(card.cardKey, this.selected.has(card.id) && zone === 'hand' ? this.orientation ?? 0 : 0, card.number, this.farmValue(card.cardKey))}</div>`;
         // the chosen card stays in its place in the draft, only marked; sorting by id keeps the order stable
         const zoneCards = zone => zone !== 'draft' ? this.private[zone]
             : [...this.private.draft, ...this.private.pick].sort((a, b) => a.id - b.id);
@@ -568,8 +571,9 @@ export class Game {
         const order = Object.keys(view.players).sort((a, b) => (Number(b) === me) - (Number(a) === me));
         document.getElementById('gw_played').innerHTML = order.map(id => `
             <div class="gw_display"><h4>${this.markHtml(id)} ${this.bga.players.getFormattedPlayerName(Number(id))}</h4>
-            <div class="gw_stack">${view.players[id].played.map(c => `<div class="gw_played_card" id="gw_card_${c.id}" data-key="${c.cardKey}" data-number="${c.number ?? 0}">
-                ${this.faceHtml(c.cardKey, 0, c.number)}</div>`).join('')}</div></div>`).join('');
+            <div class="gw_groups">${this.playedGroups(view.players[id]).map(group => `<div class="gw_group"><h5>${group.label}</h5>
+                <div class="gw_stack">${group.cards.map(c => `<div class="gw_played_card" id="gw_card_${c.id}" data-key="${c.cardKey}" data-number="${c.number ?? 0}">
+                    ${this.faceHtml(c.cardKey, 0, c.number)}</div>`).join('')}</div></div>`).join('')}</div></div>`).join('');
 
         this.tooltipIds = [...document.querySelectorAll('#gw_side [data-key]')].map(node => {
             this.bga.gameui.addTooltipHtml(node.id, this.tooltipHtml(node.dataset.key, Number(node.dataset.number)));
@@ -581,8 +585,51 @@ export class Game {
             const own = Number(id) === this.bga.players.getCurrentPlayerId() ? this.private?.money : null;
             const money = p.money ?? own;
             document.getElementById('gw_panel_' + id).innerHTML =
-                `${this.markHtml(id)} ${_('Track')}: ${p.track < 0 ? 0 : (p.track + 1) % 10}${money === null || money === undefined ? '' : ` · ${money} $`}<br>${_('Cards')}: ${p.hand}${Number(id) === view.startPlayer ? ' ★' : ''}`;
+                `${this.markHtml(id)} ${_('Track')}: ${p.track < 0 ? 0 : (p.track + 1) % 10}${money === null || money === undefined ? '' : ` · ${money} $`}<br>${_('Cards')}: ${p.hand}${Number(id) === view.startPlayer ? ' ★' : ''}${this.bonusHtml(p)}`;
         }
+    }
+
+    /** a player's buildings, sorted by type; the farms in their sets */
+    playedGroups(player) {
+        const defs = this.gamedatas.defs;
+        const byName = (a, b) => (b.cardKey === 'kontor') - (a.cardKey === 'kontor')
+            || defs[a.cardKey].name.localeCompare(defs[b.cardKey].name) || a.id - b.id;
+        const ofType = type => player.played.filter(c => defs[c.cardKey].type === type);
+        const group = (label, cards) => ({ label, cards: [...cards].sort(byName) });
+        const types = { city: _('Town'), farm: null, lumber: _('Forestry'), mine: _('Mines'), production: _('Production'), order: _('Orders') };
+        return Object.entries(types).flatMap(([type, label]) => {
+            if (type !== 'farm') return [group(label, ofType(type))];
+            const farms = ofType(type);
+            return player.farmSets.map((ids, i) => group(
+                this.fill(_('Farm set ${number}: ${count} of 7'), { number: i + 1, count: ids.length }),
+                farms.filter(c => ids.includes(c.id))));
+        }).filter(g => g.cards.length);
+    }
+
+    /**
+     * What a farm card would pay the current player if built now: its symbol goes into the largest
+     * set still lacking it, otherwise it starts a new one (as in FarmSets.php).
+     */
+    farmValue(cardKey) {
+        const symbol = this.gamedatas.defs[cardKey].farmSymbol;
+        const player = this.public.players[this.bga.players.getCurrentPlayerId()];
+        if (!symbol || !player) return null;
+        const keys = new Map(player.played.map(c => [c.id, c.cardKey]));
+        const sizes = player.farmSets
+            .filter(ids => ids.length < FARM_VALUES.length && !ids.some(id => this.gamedatas.defs[keys.get(id)].farmSymbol === symbol))
+            .map(ids => ids.length);
+        return FARM_VALUES[Math.max(0, ...sizes)];
+    }
+
+    /** what the player gets as build bonus for the next building of each type */
+    bonusHtml(player) {
+        const types = this.typeNames();
+        const entries = ['city', 'lumber', 'mine', 'farm', 'production'].map(type => {
+            const amount = player.played.reduce((sum, c) => sum + this.gamedatas.defs[c.cardKey].bonus.filter(t => t === type).length, 0);
+            const title = this.fill(_('Build bonus for your next ${type} building: ${amount} $'), { type: types[type], amount });
+            return `<span class="${amount ? '' : 'gw_none'}" title="${title}">${icon(type, 'gw_bonus', title)}${amount} $</span>`;
+        });
+        return `<div class="gw_bonuses"><b>${_('Build bonus')}</b>${entries.join('')}</div>`;
     }
 
     /** end of the game: where everybody's money comes from */
@@ -751,7 +798,7 @@ export class Game {
     }
 
     /** the card as shown in hand and display: illustration with translatable text */
-    faceHtml(cardKey, orientation, number = 0) {
+    faceHtml(cardKey, orientation, number = 0, farmValue = null) {
         const def = this.gamedatas.defs[cardKey];
         const types = this.typeNames();
         const symbols = def.bonus.map(type => icon(type, 'gw_bonus', types[type]));
@@ -763,7 +810,8 @@ export class Game {
         return `<div class="gw_face gw_type_${def.type}">
             <div class="gw_title"><span>${_(def.name)}</span><span class="gw_symbols">${symbols.join('')}</span></div>
             <div class="gw_art" style="background-position:${spritePosition(ART_KEYS.indexOf(cardKey), 10, 9)}">
-                ${icon(terrain, 'gw_terrain', this.terrainNames()[def.terrain])}</div>
+                ${icon(terrain, 'gw_terrain', this.terrainNames()[def.terrain])}
+                ${farmValue === null ? '' : `<b class="gw_value" title="${this.fill(_('Pays ${amount} $ for your farm sets if built now'), { amount: farmValue })}">+${farmValue} $</b>`}</div>
             <div class="gw_body">${this.shapeHtml(cardKey, orientation)}
                 <div class="gw_text">${conditions.map(l => `<p class="gw_condition">✱ ${l}</p>`).join('')}${this.payLines(def).map(l => `<p>${l}</p>`).join('')}</div>
             </div>

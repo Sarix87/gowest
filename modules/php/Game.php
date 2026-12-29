@@ -474,6 +474,27 @@ class Game extends \Bga\GameFramework\Table
 
     // --- views ---
 
+    /** @return list<list<int>> card ids per farm set of the player, in the order the sets were started */
+    private function farmSets(int $playerId): array
+    {
+        $sets = [];
+        $ids = [];
+        foreach ($this->buildingRows() as $row) {
+            $symbol = $this->def($row['card_key'])->farmSymbol;
+            if ((int) $row['player_id'] !== $playerId || $symbol === null) {
+                continue;
+            }
+            $added = FarmSets::add($sets, $symbol)['sets'];
+            foreach ($added as $i => $set) {
+                if (count($set) > count($sets[$i] ?? [])) {
+                    $ids[$i][] = (int) $row['card_id'];
+                }
+            }
+            $sets = $added;
+        }
+        return $ids;
+    }
+
     public function publicView(): array
     {
         $open = $this->scoresOpen();
@@ -486,6 +507,7 @@ class Game extends \Bga\GameFramework\Table
             $players[$playerId] = [
                 'hand' => $this->cards->countItemsInLocation(['hand', $playerId]),
                 'played' => $this->cards->getItemsInLocation(['played', $playerId])->values(),
+                'farmSets' => $this->farmSets($playerId),
                 // position on the loop of 20 spaces (-1: still on the start field); further tens are in the safe
                 'track' => $money[$playerId] === 0 ? -1 : (10 * $half + $money[$playerId] - 1) % 20,
                 'start' => $half,
