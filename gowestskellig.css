@@ -41,6 +41,8 @@
 .gw_display { flex: 1 1 100%; }
 .gw_groups { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 6px; }
 .gw_group { width: 140px; }
+.gw_toggle { min-height: 32px; padding: 0 8px; border: 0; border-radius: 4px; background: rgba(255, 255, 255, .45); color: #222; font: inherit; cursor: pointer; }
+.gw_closed .gw_groups { display: none; }
 .gw_group h5 { margin: 2px 0 4px; font-size: 12px; }
 .gw_bonuses { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; margin-top: 4px; }
 .gw_bonuses b { flex: 1 0 100%; }

@@ -280,6 +280,16 @@ export class Game {
             const cell = e.target.closest('[data-x]');
             if (cell) this.onMapClick(Number(cell.dataset.x), Number(cell.dataset.y));
         });
+        // other players' displays can be hidden; the choice stays in this browser
+        try {
+            this.hidden = new Set(JSON.parse(localStorage.getItem('gw_hidden_displays')) ?? []);
+        } catch {
+            this.hidden = new Set();
+        }
+        document.getElementById('gw_played').addEventListener('click', e => {
+            const toggle = e.target.closest('[data-toggle]');
+            if (toggle) this.toggleDisplay(toggle.dataset.toggle);
+        });
         document.getElementById('gw_menu').addEventListener('click', e => this.onMenu(e.target.closest('[data-tool]')?.dataset.tool));
 
         this.render();
@@ -570,7 +580,7 @@ export class Game {
         const me = this.bga.players.getCurrentPlayerId();
         const order = Object.keys(view.players).sort((a, b) => (Number(b) === me) - (Number(a) === me));
         document.getElementById('gw_played').innerHTML = order.map(id => `
-            <div class="gw_display"><h4>${this.markHtml(id)} ${this.bga.players.getFormattedPlayerName(Number(id))}</h4>
+            <div class="gw_display${Number(id) !== me && this.hidden.has(id) ? ' gw_closed' : ''}"><h4>${this.displayTitle(id, me)}</h4>
             <div class="gw_groups">${this.playedGroups(view.players[id]).map(group => `<div class="gw_group"><h5>${group.label}</h5>
                 <div class="gw_stack">${group.cards.map(c => `<div class="gw_played_card" id="gw_card_${c.id}" data-key="${c.cardKey}" data-number="${c.number ?? 0}">
                     ${this.faceHtml(c.cardKey, 0, c.number)}</div>`).join('')}</div></div>`).join('')}</div></div>`).join('');
@@ -587,6 +597,25 @@ export class Game {
             document.getElementById('gw_panel_' + id).innerHTML =
                 `${this.markHtml(id)} ${_('Track')}: ${p.track < 0 ? 0 : (p.track + 1) % 10}${money === null || money === undefined ? '' : ` · ${money} $`}<br>${_('Cards')}: ${p.hand}${Number(id) === view.startPlayer ? ' ★' : ''}${this.bonusHtml(p)}`;
         }
+    }
+
+    toggleDisplay(playerId) {
+        if (!this.hidden.delete(playerId)) this.hidden.add(playerId);
+        try {
+            localStorage.setItem('gw_hidden_displays', JSON.stringify([...this.hidden]));
+        } catch {
+            // without storage the choice only lasts until the page is reloaded
+        }
+        this.render();
+    }
+
+    /** name of a player above the display; for others a button that hides or shows the cards */
+    displayTitle(id, me) {
+        const name = `${this.markHtml(id)} ${this.bga.players.getFormattedPlayerName(Number(id))}`;
+        if (Number(id) === me) return name;
+        const hidden = this.hidden.has(id);
+        const label = hidden ? _('Show cards') : _('Hide cards');
+        return `<button type="button" class="gw_toggle" data-toggle="${id}" aria-expanded="${!hidden}" title="${label}">${hidden ? '▸' : '▾'} ${name}</button>`;
     }
 
     /** a player's buildings, sorted by type; the farms in their sets */
