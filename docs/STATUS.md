@@ -20,6 +20,6 @@ wer das Spiel umsetzt, ist noch mit dem Verlag zu klären.
 ## Offen / wartet auf
 - [ ] Verlag: Wer setzt das Spiel um (zweite Umsetzung eines anderen Entwicklers)?
 - [ ] Verlag: Bestätigung der Lizenz bei BGA
-- [ ] Autor: Gleichstand bei Sägewerk und Militärfort bestätigen (umgesetzt: 0 $, so auch die Meinung im Discord)
+- [x] Autor: Gleichstand bei Sägewerk und Militärfort bestätigt (0 $, wie umgesetzt)
 - [ ] Autor: übrige Auslegungen bestätigen ([offene Fragen](../../doc/AUTHOR_QUESTIONS.md)), später
 - [ ] Autor: Änderungswünsche nach den ersten Bildern
